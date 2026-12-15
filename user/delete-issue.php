@@ -1,6 +1,6 @@
 <?php
-require 'user_auth.php';
-include 'db.php';
+require __DIR__ . '/../includes/user_auth.php';
+require_once __DIR__ . '/../config/database.php';
 
 if (!isset($_GET['id']) || !ctype_digit((string)$_GET['id'])) {
     exit('Invalid request!');
@@ -14,5 +14,5 @@ $stmt->execute();
 $stmt->close();
 $conn->close();
 
-header("Location: view_issues.php");
+header("Location: issues.php");
 exit;

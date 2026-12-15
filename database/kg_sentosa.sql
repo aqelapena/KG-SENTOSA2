@@ -29,6 +29,7 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `issues` (
   `id` int(11) NOT NULL,
+  `user_id` int(11) DEFAULT NULL,
   `fname` varchar(255) NOT NULL,
   `address` text NOT NULL,
   `contact` varchar(15) NOT NULL,
@@ -103,7 +104,8 @@ INSERT INTO `users` (`ID`, `username`, `email`, `password`) VALUES
 -- Indexes for table `issues`
 --
 ALTER TABLE `issues`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_issues_user_id` (`user_id`);
 
 --
 -- Indexes for table `myadmin`

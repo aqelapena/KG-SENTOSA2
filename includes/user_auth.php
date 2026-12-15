@@ -12,7 +12,7 @@ header("Expires: 0");
 
 // Kalau belum login sebagai user, hantar ke page login
 if (!isset($_SESSION['user_id'])) {
-    header("Location: index1.php");
+    header("Location: ../auth/login.php");
     exit;
 }
 

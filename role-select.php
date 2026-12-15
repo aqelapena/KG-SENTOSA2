@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register | Kampung Sentosa Issues Tracker</title>
-    <link rel="icon" href="src/regis1.png">
+    <link rel="icon" href="assets/images/regis1.png">
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -17,7 +17,7 @@
         .site-navbar .nav-link { font-size:13px; color:#f0eee9 !important; margin-left:20px; }
         .site-navbar .nav-link:hover, .site-navbar .active .nav-link { color:#d5b489 !important; }
         .site-navbar .navbar-toggler { border-color:rgba(255,255,255,.5); }
-        .hero { min-height:550px; display:flex; align-items:center; justify-content:center; padding:130px 20px 85px; text-align:center; background:linear-gradient(rgba(14,19,23,.70),rgba(14,19,23,.72)),url('src/kampung.jpeg') center/cover no-repeat; }
+        .hero { min-height:550px; display:flex; align-items:center; justify-content:center; padding:130px 20px 85px; text-align:center; background:linear-gradient(rgba(14,19,23,.70),rgba(14,19,23,.72)),url('assets/images/kampung.jpeg') center/cover no-repeat; }
         .hero-inner { max-width:900px; }
         .hero-script { font-family:'Great Vibes',cursive; font-size:76px; line-height:1.15; color:#d7b486; }
         .hero h1 { color:white; font-size:37px; font-weight:700; letter-spacing:.3px; line-height:1.35; margin:12px 0 16px; }
@@ -51,8 +51,8 @@
     <div class="collapse navbar-collapse" id="siteNavigation">
       <ul class="navbar-nav ml-auto">
         <li class="nav-item"><a href="index.php" class="nav-link">About us</a></li>
-        <li class="nav-item active"><a href="register1.php" class="nav-link" aria-current="page">Register</a></li>
-        <li class="nav-item"><a href="contactus.php" class="nav-link">Contact Us</a></li>
+        <li class="nav-item active"><a href="role-select.php" class="nav-link" aria-current="page">Register</a></li>
+        <li class="nav-item"><a href="contact.php" class="nav-link">Contact Us</a></li>
       </ul>
     </div>
   </div>
@@ -76,7 +76,7 @@
           <div class="role-icon" aria-hidden="true"><i class="fa-solid fa-people-group"></i></div>
           <h3>Resident</h3>
           <p>Register an account to report neighbourhood issues and keep your community informed.</p>
-          <a class="role-link" href="register.php">Register as Resident <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          <a class="role-link" href="auth/register.php">Register as Resident <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </article>
       </div>
       <div class="col-md-6">
@@ -84,7 +84,7 @@
           <div class="role-icon" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></div>
           <h3>Committee Admin</h3>
           <p>Already an authorised committee member? Sign in to manage and review community reports.</p>
-          <a class="role-link secondary" href="loginadmin.php">Admin Login <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          <a class="role-link secondary" href="auth/admin-login.php">Admin Login <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </article>
       </div>
     </div>

@@ -1,7 +1,6 @@
-
 <?php
 session_start();
-include 'config.php';
+require_once __DIR__ . '/../config/database.php';
 
 /*
  IMPORTANT:
@@ -9,7 +8,7 @@ include 'config.php';
  Replace the check below with your actual admin session variable.
  Example:
  if (!isset($_SESSION['admin_id'])) {
-     header('Location: loginadmin.php');
+     header('Location: ../auth/admin-login.php');
      exit;
  }
 */
@@ -32,7 +31,7 @@ function redirectWithMessage($message, $type = 'success') {
         'message' => $message,
         'type' => $type
     ];
-    header('Location: adminview.php');
+    header('Location: admins.php');
     exit;
 }
 
@@ -199,7 +198,7 @@ function e($value) {
 
 <title>Admin Management</title>
 
-<link rel="icon" href="src/dadmin.png">
+<link rel="icon" href="../assets/images/dadmin.png">
 
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
@@ -714,7 +713,7 @@ tbody tr:last-child td {
         Admin Management
     </div>
 
-    <a href="adminhome.php" class="back-btn">
+    <a href="dashboard.php" class="back-btn">
         <i class="fa-solid fa-arrow-left"></i>
         Back to Dashboard
     </a>
@@ -900,7 +899,7 @@ tbody tr:last-child td {
             </button>
         </div>
 
-        <form method="POST" action="adminview.php">
+        <form method="POST" action="admins.php">
 
             <input type="hidden"
                    name="csrf_token"
@@ -979,7 +978,7 @@ tbody tr:last-child td {
             This action cannot be undone.
         </p>
 
-        <form method="POST" action="adminview.php">
+        <form method="POST" action="admins.php">
 
             <input type="hidden"
                    name="csrf_token"

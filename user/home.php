@@ -1,5 +1,5 @@
 <?php
-require 'user_auth.php';
+require __DIR__ . '/../includes/user_auth.php';
 ?>
 
 <!DOCTYPE html>
@@ -13,22 +13,22 @@ require 'user_auth.php';
         rel="stylesheet">
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="css/animate.css">
-    <link rel="stylesheet" href="css/owl.carousel.min.css">
-    <link rel="stylesheet" href="css/owl.theme.default.min.css">
+    <link rel="stylesheet" href="../assets/vendor/css/animate.css">
+    <link rel="stylesheet" href="../assets/vendor/css/owl.carousel.min.css">
+    <link rel="stylesheet" href="../assets/vendor/css/owl.theme.default.min.css">
 
-    <link rel="stylesheet" href="css/aos.css">
+    <link rel="stylesheet" href="../assets/vendor/css/aos.css">
 
     <link rel="stylesheet" href="http://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
 
-    <link rel="stylesheet" href="css/bootstrap-datepicker.css">
-    <link rel="stylesheet" href="css/jquery.timepicker.css">
+    <link rel="stylesheet" href="../assets/vendor/css/bootstrap-datepicker.css">
+    <link rel="stylesheet" href="../assets/vendor/css/jquery.timepicker.css">
 
 
-    <link rel="stylesheet" href="css/flaticon.css">
-    <link rel="stylesheet" href="css/icomoon.css">
-    <link rel="stylesheet" href="style.css">
-	<link rel="icon" href="src/icon.png" />
+    <link rel="stylesheet" href="../assets/vendor/css/flaticon.css">
+    <link rel="stylesheet" href="../assets/vendor/css/icomoon.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+	<link rel="icon" href="../assets/images/icon.png" />
     <title>User Home</title>
 </head>
 
@@ -41,15 +41,15 @@ require 'user_auth.php';
 
         <div class="collapse navbar-collapse" id="ftco-nav">
             <ul class="navbar-nav ml-auto">
-                <li class="nav-item active"><a href="about1.php" class="nav-link">About us</a></li>
-                <li class="nav-item"><a href="issueuser.php" class="nav-link">Report issue</a></li>
-                <li class="nav-item"><a href="view_issues.php" class="nav-link">View issue</a></li>
-                <li class="nav-item"><a href="edit_profile.php" class="nav-link">Edit Profile</a></li>
+                <li class="nav-item active"><a href="home.php" class="nav-link">About us</a></li>
+                <li class="nav-item"><a href="report-issue.php" class="nav-link">Report issue</a></li>
+                <li class="nav-item"><a href="issues.php" class="nav-link">View issue</a></li>
+                <li class="nav-item"><a href="edit-profile.php" class="nav-link">Edit Profile</a></li>
                 <li class="nav-item">
                     <span class="nav-link text-white">Welcome, <?php echo htmlspecialchars($_SESSION['username'], ENT_QUOTES, 'UTF-8'); ?></span>
                 </li>
                 <li class="nav-item">
-                    <a href="logout.php" class="nav-link active" style="color: #d51b0f;">Logout</a>
+                    <a href="../auth/logout.php" class="nav-link active" style="color: #d51b0f;">Logout</a>
                 </li>
             </ul>
         </div>
@@ -58,7 +58,7 @@ require 'user_auth.php';
 
 
     <section class="home-slider owl-carousel js-fullheight">
-        <div class="slider-item js-fullheight" style="background-image: url(src/kampung.jpeg);">
+        <div class="slider-item js-fullheight" style="background-image: url(../assets/images/kampung.jpeg);">
             <div class="overlay"></div>
             <div class="container">
                 <div class="row slider-text js-fullheight justify-content-center align-items-center"
@@ -95,7 +95,7 @@ require 'user_auth.php';
                         </div>
                         <div class="row">
                             <div class="col-xl-4 col-md-6 intro_col">
-                                <div class="intro_image"><img src="src/gambar.jpg" alt="intro"></div>
+                                <div class="intro_image"><img src="../assets/images/gambar.jpg" alt="intro"></div>
                             </div>
                      
                         </div>
@@ -179,19 +179,19 @@ require 'user_auth.php';
 
 	
 	    <!-- scripts -->
-    <script src="js/jquery.min.js"></script>
-    <script src="js/jquery-migrate-3.0.1.min.js"></script>
-    <script src="js/bootstrap.min.js"></script>
-    <script src="js/jquery.waypoints.min.js"></script>
-    <script src="js/jquery.stellar.min.js"></script>
-    <script src="js/owl.carousel.min.js"></script>
-    <script src="js/jquery.magnific-popup.min.js"></script>
-    <script src="js/aos.js"></script>
-    <script src="js/jquery.animateNumber.min.js"></script>
-    <script src="js/bootstrap-datepicker.js"></script>
-    <script src="js/jquery.timepicker.min.js"></script>
-    <script src="js/scrollax.min.js"></script>
-    <script src="main.js"></script>
+    <script src="../assets/vendor/js/jquery.min.js"></script>
+    <script src="../assets/vendor/js/jquery-migrate-3.0.1.min.js"></script>
+    <script src="../assets/vendor/js/bootstrap.min.js"></script>
+    <script src="../assets/vendor/js/jquery.waypoints.min.js"></script>
+    <script src="../assets/vendor/js/jquery.stellar.min.js"></script>
+    <script src="../assets/vendor/js/owl.carousel.min.js"></script>
+    <script src="../assets/vendor/js/jquery.magnific-popup.min.js"></script>
+    <script src="../assets/vendor/js/aos.js"></script>
+    <script src="../assets/vendor/js/jquery.animateNumber.min.js"></script>
+    <script src="../assets/vendor/js/bootstrap-datepicker.js"></script>
+    <script src="../assets/vendor/js/jquery.timepicker.min.js"></script>
+    <script src="../assets/vendor/js/scrollax.min.js"></script>
+    <script src="../assets/js/main.js"></script>
 </body>
 
 </html>

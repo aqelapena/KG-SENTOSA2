@@ -1,10 +1,9 @@
-
 <?php
 session_start();
-include 'config.php';
+require_once __DIR__ . '/../config/database.php';
 
 if (!isset($_SESSION['username'])) {
-    header("Location: index1.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
@@ -31,7 +30,7 @@ $result = $stmt->get_result();
 
 if ($result->num_rows === 0) {
     $stmt->close();
-    header("Location: index1.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
@@ -80,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $stmt->close();
 
-                header("Location: edit_profile.php?updated=1");
+                header("Location: edit-profile.php?updated=1");
                 exit();
             } else {
                 $error = 'Unable to update profile. The username or email may already be in use.';
@@ -100,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION = [];
             session_destroy();
 
-            header("Location: index1.php");
+            header("Location: ../auth/login.php");
             exit();
         } else {
             $error = 'Unable to delete account.';
@@ -115,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="src/editprof.png">
+<link rel="icon" href="../assets/images/editprof.png">
 <title>Edit Profile | Kampung Sentosa</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -475,11 +474,11 @@ main {
 <!-- HEADER -->
 <header class="header">
     <div class="header-inner">
-        <a href="about1.php" class="brand">
+        <a href="home.php" class="brand">
             Issues <span>Tracker</span>
         </a>
 
-        <a href="about1.php" class="back-link">
+        <a href="home.php" class="back-link">
             <i class="fa-solid fa-arrow-left"></i>
             Back to Dashboard
         </a>
@@ -586,7 +585,7 @@ main {
 
             <div class="form-actions">
 
-                <a href="about1.php" class="btn btn-outline">
+                <a href="home.php" class="btn btn-outline">
                     <i class="fa-solid fa-arrow-left"></i>
                     Back to Dashboard
                 </a>

@@ -1,7 +1,6 @@
-
 <?php
-require 'user_auth.php';
-include 'db.php';
+require __DIR__ . '/../includes/user_auth.php';
+require_once __DIR__ . '/../config/database.php';
 
 function e($value) {
     return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
@@ -85,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->execute()) {
             $stmt->close();
             $conn->close();
-            header("Location: view_issues.php");
+            header("Location: issues.php");
             exit;
         } else {
             $error = 'Unable to update the issue. Please try again.';
@@ -101,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="src/view.png">
+<link rel="icon" href="../assets/images/view.png">
 <title>Edit Issue | Kampung Sentosa</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -462,11 +461,11 @@ select.form-control {
 <!-- HEADER -->
 <header class="header">
     <div class="header-inner">
-        <a href="about1.php" class="brand">
+        <a href="home.php" class="brand">
             Issues <span>Tracker</span>
         </a>
 
-        <a href="view_issues.php" class="header-back">
+        <a href="issues.php" class="header-back">
             <i class="fa-solid fa-arrow-left"></i>
             Back to Reported Issues
         </a>
@@ -612,7 +611,7 @@ select.form-control {
                 <!-- BUTTONS -->
                 <div class="form-actions">
 
-                    <a href="view_issues.php" class="btn btn-cancel">
+                    <a href="issues.php" class="btn btn-cancel">
                         <i class="fa-solid fa-xmark"></i>
                         Cancel
                     </a>
