@@ -714,6 +714,8 @@ footer span {
                         <th>Description</th>
                         <th>Photo</th>
                         <th>Submitted At</th>
+                        <th>Issue Status</th>
+                        <th>Decision Date</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -783,6 +785,41 @@ footer span {
                                 -
                             <?php endif; ?>
                         </td>
+
+                        <!-- UC-01: View Issue Status -->
+<td>
+    <?php
+    $status = $row['status'] ?? 'Pending';
+    $statusStyles = [
+        'Pending' => ['#fef3c7', '#92400e'],
+        'Approved' => ['#dcfce7', '#166534'],
+        'Rejected' => ['#fee2e2', '#991b1b']
+    ];
+    $colors = $statusStyles[$status] ?? $statusStyles['Pending'];
+    ?>
+
+    <span style="background: <?= $colors[0] ?>;
+                 color: <?= $colors[1] ?>;
+                 padding: 7px 12px;
+                 border-radius: 7px;
+                 font-weight: 700;">
+        <?= escape($status) ?>
+    </span>
+</td>
+
+<!-- UC-02: View Approval / Rejection Date -->
+<td>
+    <?php if (
+        in_array($status, ['Approved', 'Rejected'], true)
+        && !empty($row['decision_date'])
+    ): ?>
+        <?= escape(date('d M Y, h:i A', strtotime($row['decision_date']))) ?>
+    <?php elseif ($status === 'Pending'): ?>
+        <span style="color:#888;">N/A - Awaiting Admin Review</span>
+    <?php else: ?>
+        <span style="color:#888;">Decision date unavailable</span>
+    <?php endif; ?>
+</td>
 
                         <td>
                             <div class="action-buttons">
