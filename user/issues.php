@@ -531,6 +531,106 @@ footer span {
         border-bottom: none;
     }
 }
+
+/* UC-01: View Issue Details Button */
+.action-btn.view-btn {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.action-btn.view-btn:hover {
+    background: #6d28d9;
+    color: #ffffff;
+}
+
+/* UC-01: Prevent status badge text wrapping */
+.issues-table th:nth-child(9),
+.issues-table td:nth-child(9) {
+    min-width: 125px;
+    white-space: nowrap;
+}
+
+/* Fix Issue ID column width */
+.issues-table th:first-child,
+.issues-table td:first-child {
+    min-width: 75px;
+    width: 75px;
+    white-space: nowrap;
+}
+
+/* Prevent ID badge from breaking */
+.issues-table td:first-child .id-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    padding: 8px 10px;
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
+}
+
+/* RESIDENT ISSUE DETAILS MODAL */
+
+.resident-modal[hidden] {
+    display: none !important;
+}
+
+.resident-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.resident-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(30, 29, 27, 0.60);
+}
+
+.resident-modal-box {
+    position: relative;
+    z-index: 1;
+    width: min(850px, 100%);
+    height: min(760px, 90vh);
+    background: #ffffff;
+    border: 1px solid #e6ded2;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.22);
+}
+
+.resident-modal-box iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
+.resident-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    z-index: 10;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 9px;
+    background: #f1e8dd;
+    color: #896333;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+body.resident-modal-open {
+    overflow: hidden;
+}
+
 </style>
 </head>
 
@@ -798,11 +898,19 @@ footer span {
     $colors = $statusStyles[$status] ?? $statusStyles['Pending'];
     ?>
 
-    <span style="background: <?= $colors[0] ?>;
-                 color: <?= $colors[1] ?>;
-                 padding: 7px 12px;
-                 border-radius: 7px;
-                 font-weight: 700;">
+    
+<span style="background: <?= $colors[0] ?>;
+             color: <?= $colors[1] ?>;
+             padding: 7px 12px;
+             border-radius: 7px;
+             font-weight: 700;
+             display: inline-flex;
+             align-items: center;
+             justify-content: center;
+             white-space: nowrap;
+             min-width: 95px;
+             font-size: 12px;">
+
         <?= escape($status) ?>
     </span>
 </td>
@@ -823,23 +931,41 @@ footer span {
 
                         <td>
                             <div class="action-buttons">
+                                
+                        
+<div class="action-buttons">
 
-                                <a href="edit-issue.php?id=<?php echo (int)$row['id']; ?>"
-                                   class="action-btn edit-btn"
-                                   title="Edit Issue"
-                                   aria-label="Edit issue <?php echo (int)$row['id']; ?>">
-                                    <i class="fa-solid fa-pen"></i>
-                                </a>
+    <!-- View: Available for all statuses -->
+    <a href="view-issue.php?id=<?php echo (int)$row['id']; ?>"
+   onclick="openResidentIssue(event, <?php echo (int)$row['id']; ?>)"
+   class="action-btn view-btn"
+   title="View Issue Details"
+   aria-label="View issue <?php echo (int)$row['id']; ?>">
+    <i class="fa-solid fa-eye"></i>
+</a>
 
-                                <a href="delete-issue.php?id=<?php echo (int)$row['id']; ?>"
-                                   class="action-btn delete-btn"
-                                   title="Delete Issue"
-                                   aria-label="Delete issue <?php echo (int)$row['id']; ?>"
-                                   onclick="return confirm('Are you sure you want to delete this issue?');">
-                                    <i class="fa-solid fa-trash"></i>
-                                </a>
+    <!-- Edit and Delete: Pending issues only -->
+    <?php if (($row['status'] ?? 'Pending') === 'Pending'): ?>
 
-                            </div>
+        <a href="edit-issue.php?id=<?php echo (int)$row['id']; ?>"
+           class="action-btn edit-btn"
+           title="Edit Issue"
+           aria-label="Edit issue <?php echo (int)$row['id']; ?>">
+            <i class="fa-solid fa-pen"></i>
+        </a>
+
+        <a href="delete-issue.php?id=<?php echo (int)$row['id']; ?>"
+           class="action-btn delete-btn"
+           title="Delete Issue"
+           aria-label="Delete issue <?php echo (int)$row['id']; ?>"
+           onclick="return confirm('Are you sure you want to delete this issue?');">
+            <i class="fa-solid fa-trash"></i>
+        </a>
+
+    <?php endif; ?>
+
+</div>
+
                         </td>
 
                     </tr>
@@ -907,6 +1033,63 @@ document.addEventListener('DOMContentLoaded', function() {
 
     search.addEventListener('input', updateResults);
     filter.addEventListener('change', updateResults);
+});
+</script>
+
+<!-- RESIDENT ISSUE DETAILS POPUP -->
+<div id="resident-issue-modal" class="resident-modal" hidden>
+
+    <div class="resident-modal-backdrop"
+         onclick="closeResidentIssue()"></div>
+
+    <div class="resident-modal-box"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Issue Details">
+
+        <button type="button"
+                class="resident-modal-close"
+                onclick="closeResidentIssue()"
+                aria-label="Close Issue Details">
+            &times;
+        </button>
+
+        <iframe
+            id="resident-issue-frame"
+            title="Resident Issue Details"
+            src="about:blank">
+        </iframe>
+
+    </div>
+</div>
+
+<script>
+function openResidentIssue(event, issueId) {
+    event.preventDefault();
+
+    const modal = document.getElementById('resident-issue-modal');
+    const frame = document.getElementById('resident-issue-frame');
+
+    frame.src = 'view-issue.php?id=' + encodeURIComponent(issueId) + '&modal=1';
+
+    modal.hidden = false;
+    document.body.classList.add('resident-modal-open');
+}
+
+function closeResidentIssue() {
+    const modal = document.getElementById('resident-issue-modal');
+    const frame = document.getElementById('resident-issue-frame');
+
+    modal.hidden = true;
+    frame.src = 'about:blank';
+
+    document.body.classList.remove('resident-modal-open');
+}
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeResidentIssue();
+    }
 });
 </script>
 
