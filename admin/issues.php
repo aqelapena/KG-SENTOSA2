@@ -1,13 +1,26 @@
 <?php
 session_start();
 
-// Existing session check
-if (!isset($_SESSION['username'])) {
-    header("Location: ../index.php");
-    exit();
+require_once __DIR__ . '/../config/database.php';
+
+// Verify the identity established by a successful administrator login.
+$currentAdminId = filter_var($_SESSION['admin_id'] ?? null, FILTER_VALIDATE_INT);
+if (!$currentAdminId || $currentAdminId < 1 || isset($_SESSION['user_id'])) {
+    http_response_code(403);
+    exit('Access denied. Admin login required.');
+}
+$identity = $conn->prepare('SELECT id, username, email FROM myadmin WHERE id = ?');
+$identity->bind_param('i', $currentAdminId);
+$identity->execute();
+$currentAdmin = $identity->get_result()->fetch_assoc();
+$identity->close();
+if (!$currentAdmin) {
+    http_response_code(403);
+    exit('Access denied. Admin account not found.');
 }
 
-require_once __DIR__ . '/../config/database.php';
+$admin = $currentAdmin;
+$adminId = $currentAdminId;
 
 function e($value) {
     return htmlspecialchars(
@@ -17,22 +30,6 @@ function e($value) {
     );
 }
 
-// Only authenticated admin accounts may access reports.
-// Resident login also uses session username, so check against admin table.
-if (empty($_SESSION['email'])) {
-    http_response_code(403);
-    exit('Access denied. Admin login required.');
-}
-$adminCheck = $conn->prepare('SELECT id FROM myadmin WHERE email = ? LIMIT 1');
-$adminCheck->bind_param('s', $_SESSION['email']);
-$adminCheck->execute();
-$isAdmin = $adminCheck->get_result()->num_rows === 1;
-$adminCheck->close();
-if (!$isAdmin) {
-    http_response_code(403);
-    exit('Access denied. Admin login required.');
-}
-
 // Date range is inclusive: 00:00 on From through 23:59:59 on To.
 function validDateString($date) {
     if ($date === '') return true;
@@ -40,8 +37,17 @@ function validDateString($date) {
     return $d !== false && $d->format('Y-m-d') === $date;
 }
 
-$from = trim((string)($_GET['from'] ?? ''));
-$to = trim((string)($_GET['to'] ?? ''));
+if (empty($_SESSION['report_csrf'])) {
+    $_SESSION['report_csrf'] = bin2hex(random_bytes(32));
+}
+$isExport = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['export'] ?? '') === 'csv';
+if ($isExport && !hash_equals($_SESSION['report_csrf'], (string)($_POST['csrf'] ?? ''))) {
+    http_response_code(403);
+    exit('Invalid report request.');
+}
+$input = $isExport ? $_POST : $_GET;
+$from = trim((string)($input['from'] ?? ''));
+$to = trim((string)($input['to'] ?? ''));
 $error = '';
 if (!validDateString($from) || !validDateString($to)) {
     $error = 'Please enter valid dates.';
@@ -67,29 +73,39 @@ if ($error === '') {
 }
 
 // CSV export uses the same dates and the current search/category selections.
-$isExport = ($_GET['export'] ?? '') === 'csv';
 if ($isExport) {
-    $exportType = trim((string)($_GET['type'] ?? ''));
-    $exportSearch = trim((string)($_GET['search'] ?? ''));
+    $exportType = trim((string)($_POST['type'] ?? ''));
+    $exportSearch = trim((string)($_POST['search'] ?? ''));
+    $exportStatus = trim((string)($_POST['status'] ?? ''));
+    if ($exportStatus !== '') {
+        if ($exportStatus === 'Rejected') {
+            $conditions[] = "LOWER(TRIM(status)) IN ('reject', 'rejected')";
+        } else {
+            $conditions[] = 'LOWER(TRIM(status)) = ?';
+            $params[] = strtolower($exportStatus);
+            $types .= 's';
+        }
+    }
     if ($exportType !== '') {
         $conditions[] = 'issue_type = ?';
         $params[] = $exportType;
         $types .= 's';
     }
     if ($exportSearch !== '') {
-        $conditions[] = "CONCAT_WS(' ', id, fname, address, contact, issue_type, description, created_at) LIKE ?";
-        $params[] = '%' . $exportSearch . '%';
+        $conditions[] = "CONCAT_WS(' ', id, fname, address, contact, issue_type, description, status, decision_date, admin_remarks, reviewed_by_admin_id, created_at) LIKE ? ESCAPE '!'";
+        $params[] = '%' . strtr($exportSearch, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         $types .= 's';
     }
 }
 
-$columns = 'id, fname, address, contact, issue_type, description, photo, created_at';
+$columns = 'id, fname, address, contact, issue_type, description, photo, created_at, status, decision_date, admin_remarks, reviewed_by_admin_id';
 $query = "SELECT $columns FROM issues";
 if ($conditions) $query .= ' WHERE ' . implode(' AND ', $conditions);
 $query .= ' ORDER BY created_at DESC, id DESC';
 
 $issues = [];
 $categories = [];
+$statuses = [];
 if ($error === '') {
     $stmt = $conn->prepare($query);
     if (!$stmt) {
@@ -101,6 +117,7 @@ if ($error === '') {
     $result = $stmt->get_result();
     while ($row = $result->fetch_assoc()) {
         $issues[] = $row;
+        if (!empty($row['status'])) $statuses[$row['status']] = true;
         if (!empty($row['issue_type'])) $categories[$row['issue_type']] = true;
     }
     $stmt->close();
@@ -111,15 +128,33 @@ if ($isExport) {
         http_response_code(400);
         exit($error);
     }
+    // Record CSV generation using the V2 reports table.
+    $reportType = 'Issues';
+    $outputFormat = 'CSV';
+    $startDate = $from === '' ? null : $from;
+    $endDate = $to === '' ? null : $to;
+    $log = $conn->prepare('INSERT INTO reports (admin_id, report_type, start_date, end_date, output_format) VALUES (?, ?, ?, ?, ?)');
+    if (!$log) {
+        http_response_code(500);
+        exit('Could not prepare report history.');
+    }
+    $log->bind_param('issss', $adminId, $reportType, $startDate, $endDate, $outputFormat);
+    if (!$log->execute()) {
+        http_response_code(500);
+        exit('Could not save report history.');
+    }
+    $log->close();
+
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="kg_sentosa_report_' . date('Ymd_His') . '.csv"');
     header('Cache-Control: no-store');
     $out = fopen('php://output', 'w');
-    fputcsv($out, ['Issue ID','Resident Name','Address','Contact','Issue Type','Description','Submitted At']);
+    fputcsv($out, ['Issue ID','Resident Name','Address','Contact','Issue Type','Description','Status','Decision Date','Admin Remarks','Reviewed By Admin ID','Submitted At']);
     foreach ($issues as $issue) {
         $values = [
             $issue['id'], $issue['fname'], $issue['address'], $issue['contact'],
-            $issue['issue_type'], $issue['description'], $issue['created_at']
+            $issue['issue_type'], $issue['description'], $issue['status'],
+            $issue['decision_date'], $issue['admin_remarks'], $issue['reviewed_by_admin_id'], $issue['created_at']
         ];
         // Prevent spreadsheet formula injection when CSV is opened in Excel.
         $values = array_map(function ($value) {
@@ -135,6 +170,7 @@ if ($isExport) {
 $totalReports = count($issues);
 $categoryNames = array_keys($categories);
 sort($categoryNames);
+$statusNames = ['Pending', 'Approved', 'Rejected'];
 $issuesJson = json_encode($issues, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 // Validate local image path for display.
@@ -181,13 +217,13 @@ rel="stylesheet">
 
 <style>
 :root {
-    --navy: #17213b;
-    --purple: #7161ef;
-    --purple-light: #f0edff;
-    --background: #f6f7fc;
-    --text: #252b40;
-    --muted: #8992a7;
-    --border: #edf0f6;
+    --navy: #282C2D;
+    --purple: #896333;
+    --purple-light: #F1E8DD;
+    --background: #F8F5EF;
+    --text: #282C2D;
+    --muted: #756F66;
+    --border: #E6DED2;
 }
 
 * {
@@ -247,7 +283,7 @@ body {
 }
 
 .back-btn:hover {
-    background: #ded8ff;
+    background: #E7D7C1;
 }
 
 /* MAIN CONTENT */
@@ -280,7 +316,7 @@ body {
     border: 1px solid var(--border);
     padding: 25px;
     border-radius: 18px;
-    box-shadow: 0 5px 20px #20263a06;
+    box-shadow: 0 5px 20px #282C2D06;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -315,7 +351,7 @@ body {
     border-radius: 18px;
     border: 1px solid var(--border);
     padding: 28px;
-    box-shadow: 0 5px 20px #20263a06;
+    box-shadow: 0 5px 20px #282C2D06;
 }
 
 .table-header {
@@ -354,15 +390,15 @@ body {
     left: 15px;
     top: 50%;
     transform: translateY(-50%);
-    color: #a2a8b8;
+    color: #8B8276;
 }
 
 .search-box input,
 .filter-select {
     padding: 13px;
-    border: 1px solid #e5e8f0;
+    border: 1px solid #E6DED2;
     border-radius: 10px;
-    background: #fafbfe;
+    background: #FCFAF6;
     outline: none;
     font-family: inherit;
     font-size: 12px;
@@ -397,13 +433,13 @@ table {
 }
 
 thead {
-    background: #f7f7fd;
+    background: #F1E8DD;
 }
 
 th {
     padding: 17px 14px;
     font-size: 11px;
-    color: #657087;
+    color: #896333;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -411,12 +447,12 @@ th {
 td {
     padding: 17px 14px;
     font-size: 12px;
-    border-bottom: 1px solid #f0f1f5;
+    border-bottom: 1px solid #EEE8DF;
     vertical-align: middle;
 }
 
 tbody tr:hover {
-    background: #fbfaff;
+    background: #FCFAF6;
 }
 
 tbody tr:last-child td {
@@ -438,7 +474,7 @@ tbody tr:last-child td {
 }
 
 .address-cell {
-    color: #737d91;
+    color: #756F66;
     max-width: 190px;
     line-height: 1.6;
 }
@@ -448,8 +484,8 @@ tbody tr:last-child td {
 }
 
 .issue-badge {
-    background: #e9f3ff;
-    color: #448de2;
+    background: #F1E8DD;
+    color: #896333;
     border-radius: 8px;
     padding: 8px 11px;
     display: inline-block;
@@ -461,7 +497,7 @@ tbody tr:last-child td {
 
 .description-cell {
     max-width: 190px;
-    color: #737d91;
+    color: #756F66;
     line-height: 1.6;
 }
 
@@ -487,7 +523,7 @@ tbody tr:last-child td {
 }
 
 .no-photo {
-    color: #a1a8b8;
+    color: #756F66;
     font-size: 11px;
 }
 
@@ -495,7 +531,7 @@ tbody tr:last-child td {
     white-space: nowrap;
     line-height: 1.8;
     font-size: 11px;
-    color: #737d91;
+    color: #756F66;
 }
 
 .date-cell strong {
@@ -526,16 +562,16 @@ tbody tr:last-child td {
 }
 
 .btn-view:hover {
-    background: #ded7ff;
+    background: #E7D7C1;
 }
 
 .btn-close {
-    color: #555e70;
-    background: #f1f2f6;
+    color: #625C54;
+    background: #F1E8DD;
 }
 
 .btn-close:hover {
-    background: #e4e6ed;
+    background: #E7D7C1;
 }
 
 /* MODAL */
@@ -543,7 +579,7 @@ tbody tr:last-child td {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(17,24,39,.6);
+    background: rgba(40,44,45,.6);
     align-items: center;
     justify-content: center;
     z-index: 999;
@@ -583,8 +619,8 @@ tbody tr:last-child td {
     height: 34px;
     border: none;
     border-radius: 9px;
-    background: #f3f4f8;
-    color: #677088;
+    background: #F1E8DD;
+    color: #756F66;
     font-size: 17px;
     cursor: pointer;
     flex-shrink: 0;
@@ -613,7 +649,7 @@ tbody tr:last-child td {
 }
 
 .detail-value {
-    background: #f8f9fd;
+    background: #FCFAF6;
     border: 1px solid var(--border);
     padding: 13px;
     border-radius: 10px;
@@ -661,7 +697,7 @@ tbody tr:last-child td {
 .footer {
     text-align: center;
     padding: 30px;
-    color: #a1a8b8;
+    color: #756F66;
     font-size: 11px;
 }
 
@@ -684,7 +720,7 @@ tbody tr:last-child td {
     }
 
     table {
-        min-width: 1080px;
+        min-width: 1180px;
     }
 }
 
@@ -736,42 +772,71 @@ tbody tr:last-child td {
     }
 }
 /* DATE FILTER CARD */
-.date-filter-card {background:#fff;border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:22px;box-shadow:0 5px 20px #20263a06}
+.date-filter-card {background:#fff;border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:22px;box-shadow:0 5px 20px #282C2D06}
 .date-filter-heading h2 {font-size:17px;color:var(--navy);margin-bottom:8px}
 .date-filter-heading h2 i {color:var(--purple);margin-right:7px}
 .date-filter-heading p,.date-results {color:var(--muted);font-size:12px;line-height:1.7}
 .date-controls {display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:19px}
 .date-controls label {display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:var(--navy)}
-.date-controls input {width:170px;max-width:100%;font:inherit;font-weight:400;padding:11px;border:1px solid #e5e8f0;border-radius:9px;background:#fafbfe;color:var(--text)}
+.date-controls input {width:170px;max-width:100%;font:inherit;font-weight:400;padding:11px;border:1px solid #E6DED2;border-radius:9px;background:#FCFAF6;color:var(--text)}
 .date-controls button,.date-controls a {min-height:42px;padding:11px 14px;border-radius:9px;font:600 12px Inter,sans-serif;cursor:pointer;text-decoration:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .date-apply {background:var(--purple);color:#fff}
 .date-export {background:#16835d;color:#fff}
-.date-controls .date-reset {background:#f0edff;color:#5649b5}
+.date-controls .date-reset {background:#F1E8DD;color:#896333}
 .date-error {background:#fff0f0;color:#9f2424;padding:10px;margin-top:12px;border-radius:8px;font-size:13px}
 .date-results {margin-top:16px}
 @media(max-width:600px){.date-controls label,.date-controls input,.date-controls button,.date-controls a{width:100%}.date-filter-card{padding:18px}}
+.status-badge {display:inline-block;padding:8px 11px;border-radius:8px;background:#F1E8DD;color:#896333;font-weight:700;white-space:nowrap}
+/* Dashboard-style sidebar */
+.sidebar {position:fixed;inset:0 auto 0 0;width:250px;background:#282C2D;color:#fff;display:flex;flex-direction:column;padding:28px 14px 18px;z-index:100;overflow-y:auto}
+.sidebar-brand {display:flex;align-items:center;gap:12px;padding:5px 12px 40px}
+.sidebar-brand strong {font-size:19px;display:block}
+.sidebar-brand small {font-size:11px;color:#D5CEC3}
+.sidebar-label {font-size:10px;letter-spacing:1.8px;color:#C2B6A6;font-weight:700;padding:10px 15px}
+.sidebar-link {display:flex;align-items:center;gap:14px;padding:15px;border-radius:11px;text-decoration:none;color:#E1D9CE;font-size:13px;margin:5px 0;font-weight:500}
+.sidebar-link i {width:20px;text-align:center;font-size:17px}
+.sidebar-link:hover,.sidebar-link.active {background:#B99058;color:#282C2D}
+.sidebar-bottom {margin-top:auto;border-top:1px solid #494B48;padding-top:14px}
+.sidebar-bottom .sidebar-link {color:#ffb8c6}
+.page-shell {margin-left:250px;min-width:0;min-height:100vh}
+.navbar {padding:0 32px}
+.navbar .logo {font-size:19px}
+.top-subtitle {font-size:12px;color:var(--muted);font-weight:400;margin-top:5px}
+.top-account {display:flex;align-items:center;gap:12px;text-align:right;font-size:13px;font-weight:700;color:var(--navy)}
+.top-account small {display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:4px}
+.top-account .logo-icon {background:var(--purple-light);color:var(--purple)}
+@media(max-width:850px){.sidebar{width:76px;padding:18px 8px}.sidebar-brand{padding:8px 9px 26px}.sidebar-brand div:last-child,.sidebar-label,.sidebar-link span{display:none}.sidebar-link{justify-content:center;padding:15px 8px}.page-shell{margin-left:76px}.navbar{padding:0 18px}.top-account div:first-child{display:none}.container{width:94%}}
+@media(max-width:480px){.sidebar{width:58px;padding:12px 5px}.sidebar-brand{padding:8px 3px 20px}.sidebar-brand .logo-icon{width:40px;height:40px}.page-shell{margin-left:58px}.navbar .logo{font-size:16px}.top-subtitle{font-size:10px}}
+
+
+
+/* Shared warm gold branding */
+.sidebar-brand .logo-icon {background:#B99058;color:#282C2D;}
 </style>
 
 </head>
 
 <body>
 
-<!-- NAVBAR -->
-<nav class="navbar">
-
-    <div class="logo">
-        <div class="logo-icon">
-            <i class="fa-solid fa-file-circle-exclamation"></i>
-        </div>
-        Reports Management
+<aside class="sidebar" aria-label="Admin navigation">
+    <div class="sidebar-brand">
+        <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <div><strong>Admin Panel</strong><small>Management System</small></div>
     </div>
-
-    <a href="dashboard.php" class="back-btn">
-        <i class="fa-solid fa-arrow-left"></i>
-        Back to Dashboard
-    </a>
-
-</nav>
+    <div class="sidebar-label">MAIN MENU</div>
+    <nav>
+        <a class="sidebar-link" href="dashboard.php" title="Dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a class="sidebar-link" href="admins.php" title="Admin Data"><i class="fa-solid fa-user-shield"></i><span>Admin Data</span></a>
+        <a class="sidebar-link" href="users.php" title="User Data"><i class="fa-solid fa-users"></i><span>User Data</span></a>
+        <a class="sidebar-link active" href="issues.php" aria-current="page" title="Reports Data"><i class="fa-solid fa-chart-column"></i><span>Reports Data</span></a>
+    </nav>
+    <div class="sidebar-bottom"><a class="sidebar-link" href="../auth/logout.php" title="Logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a></div>
+</aside>
+<div class="page-shell">
+<header class="navbar">
+    <div class="logo"><div>Reports Management<div class="top-subtitle">View community issues and generate reports</div></div></div>
+    <div class="top-account"><div><?= e($admin['username']) ?><small>System Admin</small></div><div class="logo-icon"><i class="fa-solid fa-user-tie"></i></div></div>
+</header>
 
 <main class="container">
 
@@ -860,6 +925,12 @@ tbody tr:last-child td {
                     <?php endforeach; ?>
                 </select>
 
+                <select class="filter-select" id="statusFilter" onchange="filterReports()">
+                    <option value="">All Statuses</option>
+                    <?php foreach ($statusNames as $status): ?>
+                        <option value="<?= e($status) ?>"><?= e($status) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
 
         </div>
@@ -876,6 +947,7 @@ tbody tr:last-child td {
                         <th>CONTACT</th>
                         <th>ISSUE TYPE</th>
                         <th>DESCRIPTION</th>
+                        <th>STATUS</th>
                         <th>PHOTO</th>
                         <th>REPORTED DATE</th>
                         <th>ACTION</th>
@@ -894,7 +966,8 @@ tbody tr:last-child td {
                 ?>
 
                 <tr class="report-row"
-                    data-type="<?= e($issue['issue_type']) ?>">
+                    data-type="<?= e($issue['issue_type']) ?>"
+                    data-status="<?= e($issue['status']) ?>" data-index="<?= (int)$index ?>">
 
                     <td>
                         <span class="id-badge">
@@ -930,6 +1003,7 @@ tbody tr:last-child td {
                         </div>
                     </td>
 
+                    <td><span class="status-badge"><?= e($issue['status']) ?></span></td>
                     <td>
                         <?php if ($photo !== ''): ?>
 
@@ -982,7 +1056,7 @@ tbody tr:last-child td {
                 <?php else: ?>
 
                 <tr>
-                    <td colspan="9" class="empty-message">
+                    <td colspan="10" class="empty-message">
                         No issues have been reported yet.
                     </td>
                 </tr>
@@ -1006,6 +1080,10 @@ tbody tr:last-child td {
     </div>
 
 </main>
+<div class="footer">
+    &copy; <?= date('Y') ?> Community Issues Management System. All rights reserved.
+</div>
+</div><!-- page-shell -->
 
 <!-- DETAILS MODAL -->
 <div class="modal" id="detailsModal" role="dialog"
@@ -1060,6 +1138,10 @@ tbody tr:last-child td {
                 <div class="detail-value" id="detailDate"></div>
             </div>
 
+            <div class="detail-item"><label>Status</label><div class="detail-value" id="detailStatus"></div></div>
+            <div class="detail-item"><label>Decision Date</label><div class="detail-value" id="detailDecision"></div></div>
+            <div class="detail-item"><label>Reviewed By Admin ID</label><div class="detail-value" id="detailAdmin"></div></div>
+            <div class="detail-item full"><label>Admin Remarks</label><div class="detail-value" id="detailRemarks"></div></div>
             <div class="detail-item full">
                 <label>Attached Photo</label>
 
@@ -1109,12 +1191,6 @@ tbody tr:last-child td {
     </div>
 </div>
 
-<div class="footer">
-    &copy; <?= date('Y') ?>
-    Community Issues Management System.
-    All rights reserved.
-</div>
-
 <script>
 const reports = <?= $issuesJson ?: '[]' ?>;
 
@@ -1138,7 +1214,7 @@ function safeImagePath(value) {
         return '';
     }
 
-    return '../' . path;
+    return '../' + path;
 }
 
 // OPEN DETAILS
@@ -1154,6 +1230,10 @@ function openDetails(index) {
     setText('detailAddress', report.address);
     setText('detailDescription', report.description);
     setText('detailDate', report.created_at);
+    setText('detailStatus', report.status);
+    setText('detailDecision', report.decision_date);
+    setText('detailAdmin', report.reviewed_by_admin_id);
+    setText('detailRemarks', report.admin_remarks);
 
     const container =
         document.getElementById('detailPhotoContainer');
@@ -1234,7 +1314,22 @@ function downloadCsv() {
     const type = document.getElementById('typeFilter').value;
     if (search) params.set('search', search);
     if (type) params.set('type', type);
-    window.location.href = 'issues.php?' + params.toString();
+    const status = document.getElementById('statusFilter').value;
+    if (status) params.set('status', status);
+    params.set('csrf', <?= json_encode($_SESSION['report_csrf']) ?>);
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = 'issues.php';
+    for (const [name, value] of params) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
 }
 
 // SEARCH AND FILTER
@@ -1245,13 +1340,15 @@ function filterReports() {
     const selectedType =
         document.getElementById('typeFilter').value;
 
+    const selectedStatus = document.getElementById('statusFilter').value;
     const rows =
         document.querySelectorAll('.report-row');
 
     let visible = 0;
 
     rows.forEach(function(row) {
-        const searchable = row.textContent.toLowerCase();
+        const report = reports[Number(row.dataset.index)];
+        const searchable = ['id','fname','address','contact','issue_type','description','status','decision_date','admin_remarks','reviewed_by_admin_id','created_at'].map(key => report[key] ?? '').join(' ').toLowerCase();
 
         const type = row.dataset.type;
 
@@ -1261,7 +1358,12 @@ function filterReports() {
         const matchesType =
             selectedType === '' || type === selectedType;
 
-        const match = matchesSearch && matchesType;
+        const normalizeStatus = value => {
+            const status = String(value || '').trim().toLowerCase();
+            return status === 'reject' ? 'rejected' : status;
+        };
+        const matchesStatus = selectedStatus === '' || normalizeStatus(row.dataset.status) === normalizeStatus(selectedStatus);
+        const match = matchesSearch && matchesType && matchesStatus;
 
         row.style.display = match ? '' : 'none';
 
