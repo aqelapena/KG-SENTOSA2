@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Dashboard</title>
 
-<link rel="icon" href="src/dadmin.png">
+<link rel="icon" href="../assets/images/dadmin.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
@@ -512,23 +511,23 @@ body {
         <span>Dashboard</span>
     </a>
 
-    <a href="adminview.php">
+    <a href="admins.php">
         <i class="fa-solid fa-user-shield"></i>
         <span>Admin Data</span>
     </a>
 
-    <a href="userview.php">
+    <a href="users.php">
         <i class="fa-solid fa-users"></i>
         <span>User Data</span>
     </a>
 
-    <a href="report.php">
+    <a href="issues.php">
         <i class="fa-solid fa-chart-column"></i>
         <span>Reports Data</span>
     </a>
 
     <div class="sidebar-bottom">
-        <a href="logout.php">
+        <a href="../auth/logout.php">
             <i class="fa-solid fa-right-from-bracket"></i>
             <span>Logout</span>
         </a>
@@ -581,7 +580,7 @@ body {
 
         <div class="quick-grid">
 
-            <a href="adminview.php" class="quick-card">
+            <a href="admins.php" class="quick-card">
                 <div class="quick-icon icon-purple">
                     <i class="fa-solid fa-user-shield"></i>
                 </div>
@@ -598,7 +597,7 @@ body {
                 </div>
             </a>
 
-            <a href="userview.php" class="quick-card">
+            <a href="users.php" class="quick-card">
                 <div class="quick-icon icon-blue">
                     <i class="fa-solid fa-users"></i>
                 </div>
@@ -615,7 +614,7 @@ body {
                 </div>
             </a>
 
-            <a href="report.php" class="quick-card">
+            <a href="issues.php" class="quick-card">
                 <div class="quick-icon icon-orange">
                     <i class="fa-solid fa-file-lines"></i>
                 </div>

@@ -1,7 +1,6 @@
-
 <?php
 session_start();
-include 'config.php';
+require_once __DIR__ . '/../config/database.php';
 
 /*
  SECURITY:
@@ -9,7 +8,7 @@ include 'config.php';
  For example, ONLY if your loginadmin.php stores admin_id:
 
  if (!isset($_SESSION['admin_id'])) {
-     header("Location: loginadmin.php");
+     header("Location: ../auth/admin-login.php");
      exit;
  }
 
@@ -35,7 +34,7 @@ function flashRedirect($message, $type = 'success') {
         'type' => $type
     ];
 
-    header("Location: userview.php");
+    header("Location: users.php");
     exit;
 }
 
@@ -199,7 +198,7 @@ content="width=device-width, initial-scale=1.0">
 
 <title>User Management</title>
 
-<link rel="icon" href="src/dadmin.png">
+<link rel="icon" href="../assets/images/dadmin.png">
 
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
@@ -732,7 +731,7 @@ tbody tr:last-child td {
         User Management
     </div>
 
-    <a href="adminhome.php" class="back-btn">
+    <a href="dashboard.php" class="back-btn">
         <i class="fa-solid fa-arrow-left"></i>
         Back to Dashboard
     </a>
@@ -924,7 +923,7 @@ tbody tr:last-child td {
             </button>
         </div>
 
-        <form method="POST" action="userview.php">
+        <form method="POST" action="users.php">
 
             <input
                 type="hidden"
@@ -1012,7 +1011,7 @@ tbody tr:last-child td {
             This action cannot be undone.
         </p>
 
-        <form method="POST" action="userview.php">
+        <form method="POST" action="users.php">
 
             <input
                 type="hidden"

@@ -1,13 +1,12 @@
-# Database credentials
+# Environment files
 .env
 .env.*
 !.env.example
 
-# Local configuration (jika mengandungi credentials)
-config.php
-db.php
+# Local database credentials
+config/database.php
 
-# Temporary files
+# Temporary & OS files
 *.log
 *.tmp
 .DS_Store

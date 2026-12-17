@@ -1,0 +1,8 @@
+# Prevent directory listing
+Options -Indexes
+
+# Block direct web access to internal directories
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|includes|database)/ - [F,L]
+</IfModule>

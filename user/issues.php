@@ -1,7 +1,6 @@
-
 <?php
-require 'user_auth.php';
-include 'db.php';
+require __DIR__ . '/../includes/user_auth.php';
+require_once __DIR__ . '/../config/database.php';
 
 // Ambil report milik user yang login sahaja
 $stmt = $conn->prepare("SELECT * FROM issues WHERE user_id = ? ORDER BY created_at DESC");
@@ -31,7 +30,7 @@ function escape($value) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="src/view.png">
+<link rel="icon" href="../assets/images/view.png">
 <title>Reported Issues | Kampung Sentosa</title>
 
 <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
@@ -541,7 +540,7 @@ footer span {
 <nav class="navbar navbar-expand-lg navbar-dark">
     <div class="container">
 
-        <a class="navbar-brand" href="about1.php">
+        <a class="navbar-brand" href="home.php">
             Issues <span class="brand-accent">Tracker</span>
         </a>
 
@@ -558,15 +557,15 @@ footer span {
             <ul class="navbar-nav ml-auto align-items-lg-center">
 
                 <li class="nav-item">
-                    <a href="about1.php" class="nav-link">About us</a>
+                    <a href="home.php" class="nav-link">About us</a>
                 </li>
 
                 <li class="nav-item">
-                    <a href="issueuser.php" class="nav-link">Report issue</a>
+                    <a href="report-issue.php" class="nav-link">Report issue</a>
                 </li>
 
                 <li class="nav-item active">
-                    <a href="view_issues.php" class="nav-link">View issue</a>
+                    <a href="issues.php" class="nav-link">View issue</a>
                 </li>
 
                 <?php if (isset($_SESSION['username'])): ?>
@@ -577,7 +576,7 @@ footer span {
                     </li>
 
                     <li class="nav-item">
-                        <a href="logout.php" class="nav-link"
+                        <a href="../auth/logout.php" class="nav-link"
                            style="color:#e77777 !important;">
                             Logout
                         </a>
@@ -611,7 +610,7 @@ footer span {
             <h2 class="section-title">Community Issue Overview</h2>
         </div>
 
-        <a href="issueuser.php" class="btn-report">
+        <a href="report-issue.php" class="btn-report">
             <i class="fa-solid fa-plus mr-2"></i>
             Report New Issue
         </a>
@@ -756,9 +755,9 @@ footer span {
 
                         <td>
                             <?php if (!empty($row['photo'])): ?>
-                                <a href="<?php echo escape($row['photo']); ?>"
+                                <a href="../<?php echo escape($row['photo']); ?>"
                                    target="_blank" rel="noopener noreferrer">
-                                    <img src="<?php echo escape($row['photo']); ?>"
+                                    <img src="../<?php echo escape($row['photo']); ?>"
                                          class="issue-image"
                                          alt="Reported issue photo">
                                 </a>
@@ -788,14 +787,14 @@ footer span {
                         <td>
                             <div class="action-buttons">
 
-                                <a href="edit_issue.php?id=<?php echo (int)$row['id']; ?>"
+                                <a href="edit-issue.php?id=<?php echo (int)$row['id']; ?>"
                                    class="action-btn edit-btn"
                                    title="Edit Issue"
                                    aria-label="Edit issue <?php echo (int)$row['id']; ?>">
                                     <i class="fa-solid fa-pen"></i>
                                 </a>
 
-                                <a href="delete_issue.php?id=<?php echo (int)$row['id']; ?>"
+                                <a href="delete-issue.php?id=<?php echo (int)$row['id']; ?>"
                                    class="action-btn delete-btn"
                                    title="Delete Issue"
                                    aria-label="Delete issue <?php echo (int)$row['id']; ?>"

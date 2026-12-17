@@ -1,14 +1,13 @@
-
 <?php
 session_start();
 
 // Existing session check
 if (!isset($_SESSION['username'])) {
-    header("Location: index.php");
+    header("Location: ../index.php");
     exit();
 }
 
-include 'db.php';
+require_once __DIR__ . '/../config/database.php';
 
 function e($value) {
     return htmlspecialchars(
@@ -158,7 +157,7 @@ function safePhoto($path) {
         return '';
     }
 
-    return $path;
+    return '../' . $path;
 }
 ?>
 
@@ -172,7 +171,7 @@ content="width=device-width, initial-scale=1.0">
 
 <title>Reported Issues Management</title>
 
-<link rel="icon" href="src/dadmin.png">
+<link rel="icon" href="../assets/images/dadmin.png">
 
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
@@ -767,7 +766,7 @@ tbody tr:last-child td {
         Reports Management
     </div>
 
-    <a href="adminhome.php" class="back-btn">
+    <a href="dashboard.php" class="back-btn">
         <i class="fa-solid fa-arrow-left"></i>
         Back to Dashboard
     </a>
@@ -798,7 +797,7 @@ tbody tr:last-child td {
     </div>
 
     <!-- DATE RANGE: Filter reports by submission date -->
-    <form class="date-filter-card" method="get" action="report.php" id="dateFilterForm">
+    <form class="date-filter-card" method="get" action="issues.php" id="dateFilterForm">
         <div class="date-filter-heading">
             <div>
                 <h2><i class="fa-regular fa-calendar"></i> Generate Reports by Date</h2>
@@ -816,7 +815,7 @@ tbody tr:last-child td {
                 <input type="date" id="toDate" name="to" value="<?= e($to) ?>">
             </label>
             <button type="submit" class="date-apply"><i class="fa-solid fa-filter"></i> Filter Reports</button>
-            <a href="report.php" class="date-reset">Clear Dates</a>
+            <a href="issues.php" class="date-reset">Clear Dates</a>
             <button type="button" class="date-export" onclick="downloadCsv()"><i class="fa-solid fa-download"></i> Generate CSV Report</button>
         </div>
         <p class="date-results">Showing <strong><?= $totalReports ?></strong> complaint(s)<?= ($from !== '' || $to !== '') ? ' in the selected date range' : ' across all dates' ?>.</p>
@@ -1139,7 +1138,7 @@ function safeImagePath(value) {
         return '';
     }
 
-    return path;
+    return '../' . path;
 }
 
 // OPEN DETAILS
@@ -1235,7 +1234,7 @@ function downloadCsv() {
     const type = document.getElementById('typeFilter').value;
     if (search) params.set('search', search);
     if (type) params.set('type', type);
-    window.location.href = 'report.php?' + params.toString();
+    window.location.href = 'issues.php?' + params.toString();
 }
 
 // SEARCH AND FILTER
