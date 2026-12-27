@@ -56,6 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $user = $result->fetch_assoc();
                 if (password_verify($password, $user['password'])) {
                     session_regenerate_id(true);
+                    $_SESSION = [];
+                    $_SESSION['admin_id'] = (int)$user['id'];
                     $_SESSION['username'] = $user['username'];
                     $_SESSION['email']    = $user['email'];
                     echo "<script>alert('Login successful!'); window.location.href = '../admin/dashboard.php';</script>";

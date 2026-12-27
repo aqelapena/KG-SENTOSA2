@@ -2,18 +2,21 @@
 session_start();
 require_once __DIR__ . '/../config/database.php';
 
-/*
- SECURITY:
- Add your existing admin-session authentication check here.
- For example, ONLY if your loginadmin.php stores admin_id:
-
- if (!isset($_SESSION['admin_id'])) {
-     header("Location: ../auth/admin-login.php");
-     exit;
- }
-
- Do not deploy Edit/Delete without this check.
-*/
+// Verify the identity established by a successful administrator login.
+$currentAdminId = filter_var($_SESSION['admin_id'] ?? null, FILTER_VALIDATE_INT);
+if (!$currentAdminId || $currentAdminId < 1 || isset($_SESSION['user_id'])) {
+    http_response_code(403);
+    exit('Access denied. Admin login required.');
+}
+$identity = $conn->prepare('SELECT id, username, email FROM myadmin WHERE id = ?');
+$identity->bind_param('i', $currentAdminId);
+$identity->execute();
+$currentAdmin = $identity->get_result()->fetch_assoc();
+$identity->close();
+if (!$currentAdmin) {
+    http_response_code(403);
+    exit('Access denied. Admin account not found.');
+}
 
 if (empty($_SESSION['user_management_csrf'])) {
     $_SESSION['user_management_csrf'] =
@@ -208,13 +211,13 @@ rel="stylesheet">
 
 <style>
 :root {
-    --navy: #17213b;
-    --purple: #7161ef;
-    --purple-light: #f0edff;
-    --background: #f6f7fc;
-    --text: #252b40;
-    --muted: #8992a7;
-    --border: #edf0f6;
+    --navy: #282C2D;
+    --purple: #896333;
+    --purple-light: #F1E8DD;
+    --background: #F8F5EF;
+    --text: #282C2D;
+    --muted: #756F66;
+    --border: #E6DED2;
 }
 
 * {
@@ -274,7 +277,7 @@ body {
 }
 
 .back-btn:hover {
-    background: #ded8ff;
+    background: #E5D6C1;
 }
 
 /* CONTENT */
@@ -307,7 +310,7 @@ body {
     padding: 25px;
     border-radius: 18px;
     border: 1px solid var(--border);
-    box-shadow: 0 5px 20px #20263a06;
+    box-shadow: 0 5px 20px #282C2D06;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -342,7 +345,7 @@ body {
     background: white;
     border-radius: 18px;
     border: 1px solid var(--border);
-    box-shadow: 0 5px 20px #20263a06;
+    box-shadow: 0 5px 20px #282C2D06;
     padding: 28px;
 }
 
@@ -376,16 +379,16 @@ body {
     top: 50%;
     left: 15px;
     transform: translateY(-50%);
-    color: #a2a8b8;
+    color: #9A9084;
 }
 
 .search-box input {
     width: 280px;
     padding: 13px 15px 13px 42px;
-    border: 1px solid #e5e8f0;
+    border: 1px solid #E6DED2;
     border-radius: 10px;
     outline: none;
-    background: #fafbfe;
+    background: #FCFAF6;
     font-family: inherit;
     font-size: 12px;
     transition: .2s;
@@ -408,25 +411,25 @@ table {
 }
 
 thead {
-    background: #f7f7fd;
+    background: #F1E8DD;
 }
 
 th {
     padding: 18px;
     font-size: 12px;
     font-weight: 700;
-    color: #657087;
+    color: #896333;
     white-space: nowrap;
 }
 
 td {
     padding: 18px;
     font-size: 13px;
-    border-bottom: 1px solid #f0f1f5;
+    border-bottom: 1px solid #EEE7DD;
 }
 
 tbody tr:hover {
-    background: #fbfaff;
+    background: #FCFAF6;
 }
 
 tbody tr:last-child td {
@@ -434,7 +437,7 @@ tbody tr:last-child td {
 }
 
 .id-badge {
-    background: #f0edff;
+    background: #F1E8DD;
     color: var(--purple);
     padding: 7px 11px;
     border-radius: 8px;
@@ -452,8 +455,8 @@ tbody tr:last-child td {
     width: 35px;
     height: 35px;
     border-radius: 10px;
-    background: #e9f3ff;
-    color: #448de2;
+    background: #F1E8DD;
+    color: #896333;
     display: grid;
     place-items: center;
     font-weight: 700;
@@ -465,7 +468,7 @@ tbody tr:last-child td {
 }
 
 .email {
-    color: #737d91;
+    color: #756F66;
 }
 
 /* ACTION BUTTONS */
@@ -490,12 +493,12 @@ tbody tr:last-child td {
 }
 
 .btn-edit {
-    color: #6653e7;
-    background: #eeeaff;
+    color: #896333;
+    background: #F1E8DD;
 }
 
 .btn-edit:hover {
-    background: #ded7ff;
+    background: #E5D6C1;
 }
 
 .btn-delete {
@@ -530,7 +533,7 @@ tbody tr:last-child td {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(17, 24, 39, .55);
+    background: rgba(40, 44, 45, .55);
     align-items: center;
     justify-content: center;
     z-index: 999;
@@ -567,8 +570,8 @@ tbody tr:last-child td {
     height: 33px;
     border: none;
     border-radius: 9px;
-    background: #f3f4f8;
-    color: #677088;
+    background: #F1E8DD;
+    color: #756F66;
     cursor: pointer;
     font-size: 17px;
 }
@@ -588,9 +591,9 @@ tbody tr:last-child td {
 .form-group input {
     width: 100%;
     padding: 14px;
-    border: 1px solid #e5e8f0;
+    border: 1px solid #E6DED2;
     border-radius: 10px;
-    background: #fafbfe;
+    background: #FCFAF6;
     outline: none;
     font-size: 13px;
     font-family: inherit;
@@ -608,8 +611,8 @@ tbody tr:last-child td {
 }
 
 .btn-cancel {
-    background: #f1f2f6;
-    color: #555e70;
+    background: #F1E8DD;
+    color: #59534B;
 }
 
 .btn-save {
@@ -618,7 +621,7 @@ tbody tr:last-child td {
 }
 
 .btn-save:hover {
-    background: #5b49d8;
+    background: #705027;
 }
 
 /* DELETE CONFIRMATION */
@@ -670,7 +673,7 @@ tbody tr:last-child td {
 .footer {
     padding: 30px;
     text-align: center;
-    color: #a1a8b8;
+    color: #8A8175;
     font-size: 11px;
 }
 
@@ -715,28 +718,58 @@ tbody tr:last-child td {
         padding: 23px;
     }
 }
+/* Dashboard-style sidebar */
+.sidebar {position:fixed;inset:0 auto 0 0;width:250px;background:#282C2D;color:#fff;display:flex;flex-direction:column;padding:28px 14px 18px;z-index:100;overflow-y:auto}
+.sidebar-brand {display:flex;align-items:center;gap:12px;padding:5px 12px 40px}
+.sidebar-brand strong {font-size:19px;display:block}
+.sidebar-brand small {font-size:11px;color:#D5CEC3}
+.sidebar-label {font-size:10px;letter-spacing:1.8px;color:#C2B6A6;font-weight:700;padding:10px 15px}
+.sidebar-link {display:flex;align-items:center;gap:14px;padding:15px;border-radius:11px;text-decoration:none;color:#E1D9CE;font-size:13px;margin:5px 0;font-weight:500}
+.sidebar-link i {width:20px;text-align:center;font-size:17px}
+.sidebar-link:hover,.sidebar-link.active {background:#896333;color:white}
+.sidebar-bottom {margin-top:auto;border-top:1px solid #494B48;padding-top:14px}
+.sidebar-bottom .sidebar-link {color:#ffb8c6}
+.page-shell {margin-left:250px;min-width:0;min-height:100vh}
+.navbar {padding:0 32px}
+.navbar .logo {font-size:19px}
+.top-subtitle {font-size:12px;color:var(--muted);font-weight:400;margin-top:5px}
+.top-account {display:flex;align-items:center;gap:12px;text-align:right;font-size:13px;font-weight:700;color:var(--navy)}
+.top-account small {display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:4px}
+.top-account .logo-icon {background:var(--purple-light);color:var(--purple)}
+@media(max-width:850px){.sidebar{width:76px;padding:18px 8px}.sidebar-brand{padding:8px 9px 26px}.sidebar-brand div:last-child,.sidebar-label,.sidebar-link span{display:none}.sidebar-link{justify-content:center;padding:15px 8px}.page-shell{margin-left:76px}.navbar{padding:0 18px}.top-account div:first-child{display:none}.container{width:94%}}
+@media(max-width:480px){.sidebar{width:58px;padding:12px 5px}.sidebar-brand{padding:8px 3px 20px}.sidebar-brand .logo-icon{width:40px;height:40px}.page-shell{margin-left:58px}.navbar .logo{font-size:16px}.top-subtitle{font-size:10px}}
+
+
+/* Warm gold navigation accents */
+.sidebar-link:hover { background: #494B48; color: white; }
+.sidebar-link.active { background: #B99058; color: #282C2D; font-weight: 700; }
+.sidebar-brand .logo-icon { background: #B99058; color: #282C2D; }
+.sidebar-bottom .sidebar-link:hover { color: #FFB8C6; }
 </style>
 
 </head>
 
 <body>
 
-<!-- NAVBAR -->
-<nav class="navbar">
-
-    <div class="logo">
-        <div class="logo-icon">
-            <i class="fa-solid fa-users"></i>
-        </div>
-        User Management
+<aside class="sidebar" aria-label="Admin navigation">
+    <div class="sidebar-brand">
+        <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <div><strong>Admin Panel</strong><small>Management System</small></div>
     </div>
-
-    <a href="dashboard.php" class="back-btn">
-        <i class="fa-solid fa-arrow-left"></i>
-        Back to Dashboard
-    </a>
-
-</nav>
+    <div class="sidebar-label">MAIN MENU</div>
+    <nav>
+        <a class="sidebar-link" href="dashboard.php" title="Dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a class="sidebar-link" href="admins.php" title="Admin Data"><i class="fa-solid fa-user-shield"></i><span>Admin Data</span></a>
+        <a class="sidebar-link active" href="users.php" aria-current="page" title="User Data"><i class="fa-solid fa-users"></i><span>User Data</span></a>
+        <a class="sidebar-link" href="issues.php" title="Reports Data"><i class="fa-solid fa-chart-column"></i><span>Reports Data</span></a>
+    </nav>
+    <div class="sidebar-bottom"><a class="sidebar-link" href="../auth/logout.php" title="Logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a></div>
+</aside>
+<div class="page-shell">
+<header class="navbar">
+    <div class="logo"><div>User Management<div class="top-subtitle">Manage registered user accounts</div></div></div>
+    <div class="top-account"><div><?= escape($currentAdmin['username']) ?><small>System Admin</small></div><div class="logo-icon"><i class="fa-solid fa-user-tie"></i></div></div>
+</header>
 
 <!-- MAIN CONTENT -->
 <div class="container">
@@ -906,6 +939,12 @@ tbody tr:last-child td {
 
 </div>
 
+<div class="footer">
+    &copy; <?= date('Y') ?>
+    User Management System. All rights reserved.
+</div>
+</div><!-- page-shell -->
+
 <!-- EDIT USER MODAL -->
 <div class="modal" id="editModal">
 
@@ -1058,10 +1097,7 @@ tbody tr:last-child td {
 
 </div>
 
-<div class="footer">
-    &copy; <?= date('Y') ?>
-    User Management System. All rights reserved.
-</div>
+
 
 <script>
 

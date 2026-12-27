@@ -2,16 +2,21 @@
 session_start();
 require_once __DIR__ . '/../config/database.php';
 
-/*
- IMPORTANT:
- Protect this page using your existing admin login session.
- Replace the check below with your actual admin session variable.
- Example:
- if (!isset($_SESSION['admin_id'])) {
-     header('Location: ../auth/admin-login.php');
-     exit;
- }
-*/
+// Verify the identity established by a successful administrator login.
+$currentAdminId = filter_var($_SESSION['admin_id'] ?? null, FILTER_VALIDATE_INT);
+if (!$currentAdminId || $currentAdminId < 1 || isset($_SESSION['user_id'])) {
+    http_response_code(403);
+    exit('Access denied. Admin login required.');
+}
+$identity = $conn->prepare('SELECT id, username, email FROM myadmin WHERE id = ?');
+$identity->bind_param('i', $currentAdminId);
+$identity->execute();
+$currentAdmin = $identity->get_result()->fetch_assoc();
+$identity->close();
+if (!$currentAdmin) {
+    http_response_code(403);
+    exit('Access denied. Admin account not found.');
+}
 
 if (empty($_SESSION['admin_csrf'])) {
     $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
@@ -40,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (
         !isset($_POST['csrf_token']) ||
-        !hash_equals($_SESSION['admin_csrf'], $_POST['csrf_token'])
+        !hash_equals($_SESSION['admin_csrf'], (string)($_POST['csrf_token'] ?? ''))
     ) {
         http_response_code(403);
         exit('Invalid security token.');
@@ -54,6 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$id || $id < 1) {
         redirectWithMessage('Invalid admin ID.', 'error');
+    }
+
+    if ($action !== 'edit' || $id !== $currentAdminId) {
+        http_response_code(403);
+        exit('You may only edit your own administrator account.');
     }
 
     if ($action === 'edit') {
@@ -116,6 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
         if ($stmt->execute()) {
+            $_SESSION['username'] = $username;
+            $_SESSION['email'] = $email;
             redirectWithMessage(
                 'Admin information updated successfully.'
             );
@@ -126,40 +138,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
-    } elseif ($action === 'delete') {
-
-        // Keep at least one administrator
-        $countResult = $conn->query(
-            "SELECT COUNT(*) AS total FROM myadmin"
-        );
-        $total = (int) $countResult
-            ->fetch_assoc()['total'];
-
-        if ($total <= 1) {
-            redirectWithMessage(
-                'Cannot delete the last administrator.',
-                'error'
-            );
-        }
-
-        $stmt = $conn->prepare(
-            "DELETE FROM myadmin WHERE id = ?"
-        );
-        $stmt->bind_param("i", $id);
-
-        if ($stmt->execute() && $stmt->affected_rows > 0) {
-            redirectWithMessage(
-                'Admin deleted successfully.'
-            );
-        } else {
-            redirectWithMessage(
-                'Unable to delete admin.',
-                'error'
-            );
-        }
-
-    } else {
-        redirectWithMessage('Invalid action.', 'error');
     }
 }
 
@@ -208,13 +186,13 @@ rel="stylesheet">
 
 <style>
 :root {
-    --navy: #17213b;
-    --purple: #7161ef;
-    --light-purple: #f0edff;
-    --bg: #f6f7fc;
-    --text: #252b40;
-    --muted: #8992a7;
-    --border: #edf0f6;
+    --navy: #282C2D;
+    --purple: #896333;
+    --light-purple: #F1E8DD;
+    --bg: #F8F5EF;
+    --text: #282C2D;
+    --muted: #756F66;
+    --border: #E6DED2;
 }
 
 * {
@@ -260,7 +238,7 @@ body {
 }
 
 .back-btn {
-    background: #f0edff;
+    background: #F1E8DD;
     color: var(--purple);
     padding: 11px 19px;
     border-radius: 10px;
@@ -274,7 +252,7 @@ body {
 }
 
 .back-btn:hover {
-    background: #e1dbff;
+    background: #E9DCCB;
 }
 
 /* CONTENT */
@@ -311,7 +289,7 @@ body {
     align-items: center;
     gap: 20px;
     margin-bottom: 27px;
-    box-shadow: 0 5px 20px #20263a06;
+    box-shadow: 0 5px 20px #282C2D06;
 }
 
 .summary-icon {
@@ -341,7 +319,7 @@ body {
     background: white;
     border-radius: 18px;
     border: 1px solid var(--border);
-    box-shadow: 0 5px 20px #20263a06;
+    box-shadow: 0 5px 20px #282C2D06;
     padding: 28px;
 }
 
@@ -374,13 +352,13 @@ body {
     top: 50%;
     left: 15px;
     transform: translateY(-50%);
-    color: #a2a8b8;
+    color: #9B9387;
 }
 
 .search-box input {
-    border: 1px solid #e5e8f0;
+    border: 1px solid #E6DED2;
     outline: none;
-    background: #fafbfe;
+    background: #FCFAF6;
     border-radius: 10px;
     width: 280px;
     padding: 13px 15px 13px 42px;
@@ -406,13 +384,13 @@ table {
 }
 
 thead {
-    background: #f7f7fd;
+    background: #F1E8DD;
 }
 
 th {
     padding: 18px;
     font-size: 12px;
-    color: #657087;
+    color: #896333;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -420,11 +398,11 @@ th {
 td {
     padding: 18px;
     font-size: 13px;
-    border-bottom: 1px solid #f0f1f5;
+    border-bottom: 1px solid #EEE8DF;
 }
 
 tbody tr:hover {
-    background: #fbfaff;
+    background: #FCFAF6;
 }
 
 tbody tr:last-child td {
@@ -432,7 +410,7 @@ tbody tr:last-child td {
 }
 
 .id-badge {
-    background: #f0edff;
+    background: #F1E8DD;
     color: var(--purple);
     padding: 7px 11px;
     border-radius: 8px;
@@ -449,7 +427,7 @@ tbody tr:last-child td {
 .user-avatar {
     width: 35px;
     height: 35px;
-    background: #eeeaff;
+    background: #F1E8DD;
     color: var(--purple);
     display: grid;
     place-items: center;
@@ -463,7 +441,7 @@ tbody tr:last-child td {
 }
 
 .email {
-    color: #737d91;
+    color: #756F66;
 }
 
 .actions {
@@ -489,12 +467,12 @@ tbody tr:last-child td {
 }
 
 .btn-edit {
-    color: #6653e7;
-    background: #eeeaff;
+    color: #896333;
+    background: #F1E8DD;
 }
 
 .btn-edit:hover {
-    background: #ded7ff;
+    background: #E9DCCB;
 }
 
 .btn-delete {
@@ -528,7 +506,7 @@ tbody tr:last-child td {
 .modal {
     position: fixed;
     inset: 0;
-    background: rgba(17, 24, 39, .55);
+    background: rgba(40, 44, 45, .55);
     display: none;
     align-items: center;
     justify-content: center;
@@ -563,8 +541,8 @@ tbody tr:last-child td {
 
 .close-btn {
     border: none;
-    background: #f3f4f8;
-    color: #677088;
+    background: #F1EDE6;
+    color: #756F66;
     width: 33px;
     height: 33px;
     border-radius: 9px;
@@ -586,8 +564,8 @@ tbody tr:last-child td {
 .form-group input {
     width: 100%;
     padding: 14px;
-    background: #fafbfe;
-    border: 1px solid #e5e8f0;
+    background: #FCFAF6;
+    border: 1px solid #E6DED2;
     border-radius: 10px;
     outline: none;
     font-family: inherit;
@@ -606,8 +584,8 @@ tbody tr:last-child td {
 }
 
 .btn-cancel {
-    background: #f1f2f6;
-    color: #555e70;
+    background: #F1EDE6;
+    color: #625B52;
 }
 
 .btn-save {
@@ -616,7 +594,7 @@ tbody tr:last-child td {
 }
 
 .btn-save:hover {
-    background: #5b49d8;
+    background: #725027;
 }
 
 .delete-icon {
@@ -698,27 +676,60 @@ tbody tr:last-child td {
         padding: 23px;
     }
 }
+
+/* Dashboard-style sidebar */
+.sidebar {position:fixed;inset:0 auto 0 0;width:250px;background:#282C2D;color:#fff;display:flex;flex-direction:column;padding:28px 14px 18px;z-index:100;overflow-y:auto}
+.sidebar-brand {display:flex;align-items:center;gap:12px;padding:5px 12px 40px}
+.sidebar-brand strong {font-size:19px;display:block}
+.sidebar-brand small {font-size:11px;color:#D5CEC3}
+.sidebar-label {font-size:10px;letter-spacing:1.8px;color:#C2B6A6;font-weight:700;padding:10px 15px}
+.sidebar-link {display:flex;align-items:center;gap:14px;padding:15px;border-radius:11px;text-decoration:none;color:#E1D9CE;font-size:13px;margin:5px 0;font-weight:500}
+.sidebar-link i {width:20px;text-align:center;font-size:17px}
+.sidebar-link:hover {background:#41413E;color:white}
+.sidebar-link.active {background:#B99058;color:#282C2D}
+.sidebar-bottom {margin-top:auto;border-top:1px solid #494B48;padding-top:14px}
+.sidebar-bottom .sidebar-link {color:#ffb8c6}
+.page-shell {margin-left:250px;min-width:0;min-height:100vh}
+.navbar {padding:0 32px}
+.navbar .logo {font-size:19px}
+.top-subtitle {font-size:12px;color:var(--muted);font-weight:400;margin-top:5px}
+.top-account {display:flex;align-items:center;gap:12px;text-align:right;font-size:13px;font-weight:700;color:var(--navy)}
+.top-account small {display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:4px}
+.top-account .logo-icon {background:var(--light-purple);color:var(--purple)}
+@media(max-width:850px){.sidebar{width:76px;padding:18px 8px}.sidebar-brand{padding:8px 9px 26px}.sidebar-brand div:last-child,.sidebar-label,.sidebar-link span{display:none}.sidebar-link{justify-content:center;padding:15px 8px}.page-shell{margin-left:76px}.navbar{padding:0 18px}.top-account div:first-child{display:none}.container{width:94%}}
+@media(max-width:480px){.sidebar{width:58px;padding:12px 5px}.sidebar-brand{padding:8px 3px 20px}.sidebar-brand .logo-icon{width:40px;height:40px}.page-shell{margin-left:58px}.navbar .logo{font-size:16px}.top-subtitle{font-size:10px}}
+
+
+/* Shared Kampung Sentosa theme accents */
+.sidebar-brand .logo-icon {background:#B99058;color:#282C2D}
+.search-box input:focus,.form-group input:focus {box-shadow:0 0 0 3px #B9905826}
+.own-label {background:#F1E8DD;color:#896333;border-radius:6px;padding:4px 7px;font-size:10px;font-weight:700;white-space:nowrap}
+.view-only {color:#756F66;font-size:12px;white-space:nowrap}
+.view-only i {margin-right:5px}
 </style>
 </head>
 
 <body>
 
-<!-- NAVBAR -->
-<nav class="navbar">
-
-    <div class="logo">
-        <div class="logo-icon">
-            <i class="fa-solid fa-user-shield"></i>
-        </div>
-        Admin Management
+<aside class="sidebar" aria-label="Admin navigation">
+    <div class="sidebar-brand">
+        <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <div><strong>Admin Panel</strong><small>Management System</small></div>
     </div>
-
-    <a href="dashboard.php" class="back-btn">
-        <i class="fa-solid fa-arrow-left"></i>
-        Back to Dashboard
-    </a>
-
-</nav>
+    <div class="sidebar-label">MAIN MENU</div>
+    <nav>
+        <a class="sidebar-link" href="dashboard.php" title="Dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a class="sidebar-link active" href="admins.php" aria-current="page" title="Admin Data"><i class="fa-solid fa-user-shield"></i><span>Admin Data</span></a>
+        <a class="sidebar-link" href="users.php" title="User Data"><i class="fa-solid fa-users"></i><span>User Data</span></a>
+        <a class="sidebar-link" href="issues.php" title="Reports Data"><i class="fa-solid fa-chart-column"></i><span>Reports Data</span></a>
+    </nav>
+    <div class="sidebar-bottom"><a class="sidebar-link" href="../auth/logout.php" title="Logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a></div>
+</aside>
+<div class="page-shell">
+<header class="navbar">
+    <div class="logo"><div>Admin Management<div class="top-subtitle">Manage administrator accounts</div></div></div>
+    <div class="top-account"><div><?= e($currentAdmin['username']) ?><small>System Admin</small></div><div class="logo-icon"><i class="fa-solid fa-user-tie"></i></div></div>
+</header>
 
 <div class="container">
 
@@ -726,8 +737,7 @@ tbody tr:last-child td {
     <div class="page-heading">
         <h1>Admin Management</h1>
         <p>
-            View, edit and manage administrator
-            accounts in your system.
+            View administrator accounts and edit your own information.
         </p>
     </div>
 
@@ -759,7 +769,7 @@ tbody tr:last-child td {
             <div class="table-title">
                 <h2>Administrator Records</h2>
                 <p>
-                    Manage registered administrator accounts
+                    View registered administrators and manage your own account
                 </p>
             </div>
 
@@ -813,6 +823,9 @@ tbody tr:last-child td {
                                 <span class="username">
                                     <?= e($admin['username']) ?>
                                 </span>
+                                <?php if ((int)$admin['id'] === $currentAdminId): ?>
+                                    <span class="own-label">Your Account</span>
+                                <?php endif; ?>
                             </div>
                         </td>
 
@@ -824,6 +837,7 @@ tbody tr:last-child td {
 
                         <td>
                             <div class="actions">
+                                <?php if ((int)$admin['id'] === $currentAdminId): ?>
 
                                 <button
                                     type="button"
@@ -837,17 +851,9 @@ tbody tr:last-child td {
                                     Edit
                                 </button>
 
-                                <button
-                                    type="button"
-                                    class="btn btn-delete"
-                                    data-id="<?= (int)$admin['id'] ?>"
-                                    data-username="<?= e($admin['username']) ?>"
-                                    onclick="openDelete(this)"
-                                >
-                                    <i class="fa-solid fa-trash"></i>
-                                    Delete
-                                </button>
-
+                                <?php else: ?>
+                                    <span class="view-only"><i class="fa-solid fa-lock"></i> View Only</span>
+                                <?php endif; ?>
                             </div>
                         </td>
 
@@ -882,6 +888,8 @@ tbody tr:last-child td {
     </div>
 
 </div>
+
+</div><!-- page-shell -->
 
 <!-- EDIT MODAL -->
 <div class="modal" id="editModal">
@@ -960,64 +968,6 @@ tbody tr:last-child td {
     </div>
 </div>
 
-<!-- DELETE MODAL -->
-<div class="modal" id="deleteModal">
-
-    <div class="modal-content delete-content">
-
-        <div class="delete-icon">
-            <i class="fa-solid fa-trash-can"></i>
-        </div>
-
-        <h2>Delete Administrator?</h2>
-
-        <p>
-            Are you sure you want to delete
-            <strong id="deleteUsername"></strong>?
-            <br>
-            This action cannot be undone.
-        </p>
-
-        <form method="POST" action="admins.php">
-
-            <input type="hidden"
-                   name="csrf_token"
-                   value="<?= e($_SESSION['admin_csrf']) ?>">
-
-            <input type="hidden"
-                   name="action"
-                   value="delete">
-
-            <input type="hidden"
-                   name="id"
-                   id="deleteId">
-
-            <div class="modal-actions"
-                 style="justify-content:center">
-
-                <button
-                    type="button"
-                    class="btn btn-cancel"
-                    onclick="closeModals()"
-                >
-                    Cancel
-                </button>
-
-                <button
-                    type="submit"
-                    class="btn btn-confirm-delete"
-                >
-                    <i class="fa-solid fa-trash"></i>
-                    Yes, Delete
-                </button>
-
-            </div>
-
-        </form>
-
-    </div>
-</div>
-
 <script>
 // OPEN EDIT MODAL
 function openEdit(button) {
@@ -1034,25 +984,11 @@ function openEdit(button) {
         .classList.add('show');
 }
 
-// OPEN DELETE MODAL
-function openDelete(button) {
-    document.getElementById('deleteId').value =
-        button.dataset.id;
-
-    document.getElementById('deleteUsername').textContent =
-        button.dataset.username;
-
-    document.getElementById('deleteModal')
-        .classList.add('show');
-}
-
 // CLOSE MODALS
 function closeModals() {
     document.getElementById('editModal')
         .classList.remove('show');
 
-    document.getElementById('deleteModal')
-        .classList.remove('show');
 }
 
 // CLOSE WHEN CLICKING OUTSIDE

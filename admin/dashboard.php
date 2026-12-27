@@ -1,3 +1,25 @@
+<?php
+session_start();
+require_once __DIR__ . '/../config/database.php';
+
+// Verify the identity established by a successful administrator login.
+$currentAdminId = filter_var($_SESSION['admin_id'] ?? null, FILTER_VALIDATE_INT);
+if (!$currentAdminId || $currentAdminId < 1 || isset($_SESSION['user_id'])) {
+    http_response_code(403);
+    exit('Access denied. Admin login required.');
+}
+$identity = $conn->prepare('SELECT id, username, email FROM myadmin WHERE id = ?');
+$identity->bind_param('i', $currentAdminId);
+$identity->execute();
+$currentAdmin = $identity->get_result()->fetch_assoc();
+$identity->close();
+if (!$currentAdmin) {
+    http_response_code(403);
+    exit('Access denied. Admin account not found.');
+}
+$admin = $currentAdmin;
+$adminUsername = htmlspecialchars((string)$admin['username'], ENT_QUOTES, 'UTF-8');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,13 +33,14 @@
 
 <style>
 :root {
-    --navy: #17213b;
-    --purple: #7161ef;
-    --purple-light: #f0edff;
-    --background: #f6f7fc;
-    --text: #20263a;
-    --muted: #8790a4;
-    --border: #edf0f6;
+    --navy: #282C2D;
+    --purple: #896333;
+    --gold: #B99058;
+    --purple-light: #F1E8DD;
+    --background: #F8F5EF;
+    --text: #282C2D;
+    --muted: #756F66;
+    --border: #E6DED2;
 }
 
 * {
@@ -58,7 +81,8 @@ body {
     width: 42px;
     height: 42px;
     border-radius: 13px;
-    background: var(--purple);
+    background: var(--gold);
+    color: var(--navy);
     display: grid;
     place-items: center;
     font-size: 20px;
@@ -72,13 +96,13 @@ body {
 .brand span {
     display: block;
     font-size: 11px;
-    color: #aab4cd;
+    color: #D5CEC3;
     font-weight: 400;
     margin-top: 4px;
 }
 
 .menu-label {
-    color: #77839f;
+    color: #C2B6A6;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 2px;
@@ -92,7 +116,7 @@ body {
     padding: 15px;
     margin-bottom: 7px;
     border-radius: 11px;
-    color: #aeb8cf;
+    color: #E1D9CE;
     text-decoration: none;
     font-size: 13px;
     font-weight: 500;
@@ -106,19 +130,19 @@ body {
 }
 
 .sidebar a:hover {
-    background: #273451;
+    background: #3D403E;
     color: white;
 }
 
 .sidebar a.active {
-    background: var(--purple);
-    color: white;
-    box-shadow: 0 5px 15px #7161ef35;
+    background: var(--gold);
+    color: var(--navy);
+    box-shadow: 0 5px 15px #B9905835;
 }
 
 .sidebar-bottom {
     margin-top: auto;
-    border-top: 1px solid #34405a;
+    border-top: 1px solid #494B48;
     padding-top: 15px;
 }
 
@@ -186,10 +210,11 @@ body {
 }
 
 .welcome-banner {
-    background: linear-gradient(110deg, #6554d9, #9886f5);
+    background: linear-gradient(110deg, #F8F5EF, #E9DCCB);
     border-radius: 20px;
     padding: 35px;
-    color: white;
+    color: var(--text);
+    border: 1px solid var(--border);
     position: relative;
     overflow: hidden;
     margin-bottom: 32px;
@@ -214,7 +239,7 @@ body {
 .welcome-banner p {
     font-size: 13px;
     line-height: 1.8;
-    color: #f0ebff;
+    color: #756F66;
     max-width: 610px;
 }
 
@@ -248,13 +273,13 @@ body {
     text-decoration: none;
     color: var(--text);
     transition: .25s;
-    box-shadow: 0 4px 15px #20263a06;
+    box-shadow: 0 4px 15px #282C2D06;
 }
 
 .quick-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 12px 30px #20263a12;
-    border-color: #d9d2ff;
+    box-shadow: 0 12px 30px #282C2D12;
+    border-color: #D8C3A6;
 }
 
 .quick-icon {
@@ -268,18 +293,18 @@ body {
 }
 
 .icon-purple {
-    background: #eeeaff;
-    color: #7161ef;
+    background: #F1E8DD;
+    color: #896333;
 }
 
 .icon-blue {
-    background: #e9f3ff;
-    color: #448de2;
+    background: #F1E8DD;
+    color: #896333;
 }
 
 .icon-orange {
-    background: #fff2e5;
-    color: #ef9b43;
+    background: #F1E8DD;
+    color: #896333;
 }
 
 .quick-card h3 {
@@ -309,7 +334,7 @@ body {
     border: 1px solid var(--border);
     border-radius: 20px;
     padding: 30px;
-    box-shadow: 0 4px 15px #20263a06;
+    box-shadow: 0 4px 15px #282C2D06;
 }
 
 .clock-layout {
@@ -351,9 +376,9 @@ body {
     height: 150px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: #fafaff;
-    border: 6px solid #e7e2ff;
-    box-shadow: 0 0 0 5px #f8f6ff;
+    background: #FCFAF6;
+    border: 6px solid #DCC8AC;
+    box-shadow: 0 0 0 5px #F1E8DD;
 }
 
 .clock-center {
@@ -395,7 +420,7 @@ body {
 .second {
     width: 2px;
     height: 58px;
-    background: #f0a04b;
+    background: #B99058;
     margin-left: -1px;
     margin-top: -58px;
 }
@@ -404,7 +429,7 @@ body {
 .footer {
     text-align: center;
     font-size: 11px;
-    color: #a1a8b8;
+    color: #756F66;
     padding: 25px;
 }
 
@@ -548,7 +573,7 @@ body {
 
         <div class="admin-profile">
             <div class="admin-info">
-                <strong>Administrator</strong>
+                <strong><?= $adminUsername ?></strong>
                 <p>System Admin</p>
             </div>
 
@@ -563,7 +588,7 @@ body {
 
         <!-- WELCOME -->
         <div class="welcome-banner">
-            <h1>Welcome Back, Admin! 👋</h1>
+            <h1>Welcome Back, Admin <span style="color: var(--purple); overflow-wrap: anywhere;"><?= $adminUsername ?></span>! 👋</h1>
             <p>
                 Here's your administration dashboard.
                 Manage administrator accounts, monitor
@@ -642,7 +667,7 @@ body {
                 <div class="clock-info">
                     <h3>
                         <i class="fa-regular fa-clock"
-                           style="color:#7161ef;margin-right:8px">
+                           style="color:#896333;margin-right:8px">
                         </i>
                         Current Time
                     </h3>
