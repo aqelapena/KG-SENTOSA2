@@ -551,6 +551,11 @@ body {
         <span>Reports Data</span>
     </a>
 
+    <a href="manage-issue-status.php">
+        <i class="fa-solid fa-clipboard-check"></i>
+        <span>Issue Status</span>
+    </a>
+
     <div class="sidebar-bottom">
         <a href="../auth/logout.php">
             <i class="fa-solid fa-right-from-bracket"></i>
@@ -652,6 +657,23 @@ body {
 
                 <div class="quick-link">
                     View Reports
+                    <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </a>
+
+            <a href="manage-issue-status.php" class="quick-card">
+                <div class="quick-icon icon-purple">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                </div>
+
+                <h3>Issue Status</h3>
+                <p>
+                    Review pending resident issues
+                    and approve or reject reports.
+                </p>
+
+                <div class="quick-link">
+                    Manage Status
                     <i class="fa-solid fa-arrow-right"></i>
                 </div>
             </a>

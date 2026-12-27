@@ -1,5 +1,5 @@
-
 <?php
+date_default_timezone_set('Asia/Kuala_Lumpur');
 require __DIR__ . '/../includes/user_auth.php';
 require_once __DIR__ . '/../config/database.php';
 
