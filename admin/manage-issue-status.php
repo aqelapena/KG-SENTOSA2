@@ -113,12 +113,12 @@ $issues = $result->fetch_all(MYSQLI_ASSOC);
 body {
     margin: 0;
     font-family: Arial, sans-serif;
-    background: #f7f5fc;
-    color: #29243a;
+    background: #f8f5ef;
+    color: #282c2d;
 }
 
 header {
-    background: #65468b;
+    background: #896333;
     color: white;
     padding: 22px 6%;
     display: flex;
@@ -153,7 +153,7 @@ h1 { color: #896333; }
 
 .issue-card {
     background: white;
-    border: 1px solid #e9e2f0;
+    border: 1px solid #e6ded2;
     padding: 22px;
     margin: 18px 0;
     border-radius: 14px;
@@ -182,7 +182,7 @@ textarea {
     min-height: 85px;
     padding: 12px;
     margin: 12px 0;
-    border: 1px solid #d8cfe3;
+    border: 1px solid #d8c3a6;
     border-radius: 8px;
     font: inherit;
 }
@@ -285,13 +285,13 @@ small { color: #777; }
 .brand span {
     display: block;
     font-size: 11px;
-    color: #aab4cd;
+    color: #d5cec3;
     font-weight: 400;
     margin-top: 4px;
 }
 
 .menu-label {
-    color: #77839f;
+    color: #c2b6a6;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 2px;
@@ -305,7 +305,7 @@ small { color: #777; }
     padding: 15px;
     margin-bottom: 7px;
     border-radius: 11px;
-    color: #aeb8cf;
+    color: #e1d9ce;
     text-decoration: none;
     font-size: 13px;
     font-weight: 500;
@@ -318,19 +318,19 @@ small { color: #777; }
 }
 
 .sidebar a:hover {
-    background: #273451;
+    background: #3d403e;
     color: white;
 }
 
 .sidebar a.active {
     background: var(--purple);
     color: white;
-    box-shadow: 0 5px 15px #7161ef35;
+    box-shadow: 0 5px 15px #b9905835;
 }
 
 .sidebar-bottom {
     margin-top: auto;
-    border-top: 1px solid #34405a;
+    border-top: 1px solid #494b48;
     padding-top: 15px;
 }
 
@@ -346,9 +346,9 @@ small { color: #777; }
 /* Issue management header */
 .admin-content .issue-topbar {
     background: #ffffff;
-    color: #19233e;
+    color: #282c2d;
     padding: 25px 35px;
-    border-bottom: 1px solid #e8eaf2;
+    border-bottom: 1px solid #e6ded2;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -357,12 +357,12 @@ small { color: #777; }
 .issue-topbar h2 {
     margin: 0;
     font-size: 21px;
-    color: #19233e;
+    color: #282c2d;
 }
 
 .issue-topbar p {
     margin: 6px 0 0;
-    color: #80889a;
+    color: #756f66;
     font-size: 13px;
 }
 
@@ -375,14 +375,14 @@ small { color: #777; }
 }
 
 .admin-profile span {
-    color: #8b92a3;
+    color: #756f66;
     font-size: 12px;
 }
 
 /* Issue Reports Table */
 .issue-list-panel {
     background: #fff;
-    border: 1px solid #e9e2f0;
+    border: 1px solid #e6ded2;
     border-radius: 14px;
     padding: 24px;
     margin: 22px 0;
@@ -390,11 +390,11 @@ small { color: #777; }
 
 .issue-list-panel h2 {
     margin: 0 0 8px;
-    color: #25233d;
+    color: #282c2d;
 }
 
 .issue-list-subtitle {
-    color: #81869a;
+    color: #756f66;
     font-size: 13px;
     margin-bottom: 20px;
 }
@@ -410,15 +410,15 @@ small { color: #777; }
 }
 
 .issue-list-table th {
-    background: #f3effc;
-    color: #51466e;
+    background: #f1e8dd;
+    color: #5c554c;
     text-align: left;
     padding: 15px;
     font-size: 13px;
 }
 
 .issue-list-table td {
-    border-bottom: 1px solid #ededf3;
+    border-bottom: 1px solid #e6ded2;
     padding: 15px;
     font-size: 14px;
 }
@@ -451,7 +451,7 @@ small { color: #777; }
 .issue-review-details {
     margin-top: 24px;
     padding: 30px;
-    border: 1px solid #e6e3f1;
+    border: 1px solid #e6ded2;
     border-radius: 16px;
     background: white;
     box-shadow: 0 8px 25px rgba(27, 35, 65, 0.05);
@@ -459,14 +459,14 @@ small { color: #777; }
 
 .issue-review-details h2 {
     font-size: 22px;
-    color: #252640;
+    color: #282c2d;
     margin-bottom: 22px;
     padding-bottom: 16px;
-    border-bottom: 1px solid #ececf4;
+    border-bottom: 1px solid #e6ded2;
 }
 
 .issue-review-details p {
-    background: #f8f7fc;
+    background: #f8f5ef;
     padding: 13px 16px;
     border-radius: 9px;
     margin: 10px 0;
@@ -476,13 +476,13 @@ small { color: #777; }
 .issue-review-details p strong {
     display: inline-block;
     min-width: 145px;
-    color: #4b456e;
+    color: #5c554c;
 }
 
 .issue-review-details form {
     margin-top: 25px;
-    background: #f9f7ff;
-    border: 1px solid #e8e2fa;
+    background: #fcfaf6;
+    border: 1px solid #e9dfd3;
     padding: 24px;
     border-radius: 12px;
 }
@@ -490,13 +490,13 @@ small { color: #777; }
 .issue-review-details label {
     display: block;
     margin-bottom: 12px;
-    color: #34304d;
+    color: #282c2d;
     font-size: 14px;
 }
 
 .issue-review-details textarea {
     background: white;
-    border: 1px solid #dcd8ed;
+    border: 1px solid #e3d9cd;
     border-radius: 9px;
     padding: 14px;
     min-height: 110px;
@@ -504,7 +504,7 @@ small { color: #777; }
 
 .issue-review-details textarea:focus {
     outline: none;
-    border-color: #705ce3;
+    border-color: #b99058;
     box-shadow: 0 0 0 3px rgba(112, 92, 227, 0.10);
 }
 
@@ -526,7 +526,7 @@ small { color: #777; }
 }
 
 .issue-photo-section {
-    background: #f8f7fc;
+    background: #f8f5ef;
     padding: 18px;
     border-radius: 10px;
     margin: 15px 0;
@@ -539,7 +539,7 @@ small { color: #777; }
     height: auto;
     margin-top: 12px;
     border-radius: 10px;
-    border: 1px solid #e5e1f0;
+    border: 1px solid #e6ded2;
     object-fit: cover;
 }
 
@@ -548,20 +548,20 @@ small { color: #777; }
 .decision-form {
     margin-top: 24px;
     padding: 24px;
-    background: #faf9ff;
-    border: 1px solid #e7e1f7;
+    background: #fcfaf6;
+    border: 1px solid #e6ded2;
     border-radius: 14px;
 }
 
 .decision-heading h3 {
     margin: 0 0 7px;
-    color: #252640;
+    color: #282c2d;
     font-size: 20px;
 }
 
 .decision-heading p {
     margin: 0 0 20px;
-    color: #777f91;
+    color: #756f66;
 }
 
 .decision-options {
@@ -576,7 +576,7 @@ small { color: #777; }
     align-items: center;
     gap: 10px;
     padding: 13px 20px;
-    border: 1px solid #dedbea;
+    border: 1px solid #e3d9cd;
     background: white;
     border-radius: 10px;
     cursor: pointer;
@@ -584,13 +584,13 @@ small { color: #777; }
 }
 
 .decision-option:has(input:checked) {
-    border-color: #705ce3;
-    background: #f0ecff;
-    color: #5140b5;
+    border-color: #b99058;
+    background: #f1e8dd;
+    color: #6f4e28;
 }
 
 .decision-option input {
-    accent-color: #705ce3;
+    accent-color: #b99058;
 }
 
 .decision-actions {
@@ -601,17 +601,17 @@ small { color: #777; }
 }
 
 .cancel-btn {
-    background: #eaecf3;
+    background: #e6ded2;
     color: #4b5563;
 }
 
 .confirm-btn {
-    background: #705ce3;
+    background: #b99058;
     color: white;
 }
 
 .confirm-btn:hover {
-    background: #5945c8;
+    background: #896333;
 }
 
 /* Decision buttons - selected state */
@@ -894,7 +894,7 @@ body.modal-open {
 
     <a href="manage-issue-status.php" class="active">
         <i class="fa-solid fa-clipboard-check"></i>
-        <span>Manage Issue Status</span>
+        <span>Issue Status</span>
     </a>
 
     <div class="sidebar-bottom">

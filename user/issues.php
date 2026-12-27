@@ -20,6 +20,24 @@ if ($result) {
 
 $categories = array_unique($categories);
 
+// UC-03: Fetch latest feedback status per issue for the logged-in resident
+$feedbackByIssue = [];
+$fbStmt = $conn->prepare(
+    "SELECT issue_id, status
+     FROM feedback
+     WHERE user_id = ?
+     ORDER BY created_at ASC, id ASC"
+);
+if ($fbStmt) {
+    $fbStmt->bind_param("i", $current_user_id);
+    $fbStmt->execute();
+    $fbRes = $fbStmt->get_result();
+    while ($fbRow = $fbRes->fetch_assoc()) {
+        $feedbackByIssue[(int)$fbRow['issue_id']] = (string)$fbRow['status'];
+    }
+    $fbStmt->close();
+}
+
 function escape($value) {
     return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
@@ -668,6 +686,14 @@ body.resident-modal-open {
                     <a href="issues.php" class="nav-link">View issue</a>
                 </li>
 
+                <li class="nav-item">
+                    <a href="submit-feedback.php" class="nav-link">Submit Feedback</a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="edit-profile.php" class="nav-link">Edit Profile</a>
+                </li>
+
                 <?php if (isset($_SESSION['username'])): ?>
                     <li class="nav-item">
                         <span class="nav-link">
@@ -913,6 +939,24 @@ body.resident-modal-open {
 
         <?= escape($status) ?>
     </span>
+
+    <?php if (isset($feedbackByIssue[(int)$row['id']])): ?>
+        <?php $fbStatus = $feedbackByIssue[(int)$row['id']]; ?>
+        <div style="margin-top:6px;">
+            <span style="background:#f5efe6;
+                         color:#896333;
+                         border:1px solid #e3d3bc;
+                         padding:4px 9px;
+                         border-radius:6px;
+                         font-weight:600;
+                         display:inline-flex;
+                         align-items:center;
+                         white-space:nowrap;
+                         font-size:11px;">
+                Feedback: <?= escape($fbStatus) ?>
+            </span>
+        </div>
+    <?php endif; ?>
 </td>
 
 <!-- UC-02: View Approval / Rejection Date -->
@@ -943,6 +987,17 @@ body.resident-modal-open {
    aria-label="View issue <?php echo (int)$row['id']; ?>">
     <i class="fa-solid fa-eye"></i>
 </a>
+
+    <!-- Give Feedback: Available for settled/reviewed issues (UC-03) -->
+    <?php if (in_array(($row['status'] ?? 'Pending'), ['Approved', 'Resolved', 'Settled'], true)): ?>
+        <a href="submit-feedback.php?issue_id=<?php echo (int)$row['id']; ?>"
+           class="action-btn"
+           style="background:#f5efe6;color:#896333;"
+           title="<?php echo isset($feedbackByIssue[(int)$row['id']]) ? 'View / Add Feedback' : 'Give Feedback'; ?>"
+           aria-label="Give feedback for issue <?php echo (int)$row['id']; ?>">
+            <i class="fa-solid fa-comment-dots"></i>
+        </a>
+    <?php endif; ?>
 
     <!-- Edit and Delete: Pending issues only -->
     <?php if (($row['status'] ?? 'Pending') === 'Pending'): ?>

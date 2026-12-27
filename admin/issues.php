@@ -830,6 +830,7 @@ tbody tr:last-child td {
         <a class="sidebar-link" href="admins.php" title="Admin Data"><i class="fa-solid fa-user-shield"></i><span>Admin Data</span></a>
         <a class="sidebar-link" href="users.php" title="User Data"><i class="fa-solid fa-users"></i><span>User Data</span></a>
         <a class="sidebar-link active" href="issues.php" aria-current="page" title="Reports Data"><i class="fa-solid fa-chart-column"></i><span>Reports Data</span></a>
+        <a class="sidebar-link" href="manage-issue-status.php" title="Issue Status"><i class="fa-solid fa-clipboard-check"></i><span>Issue Status</span></a>
     </nav>
     <div class="sidebar-bottom"><a class="sidebar-link" href="../auth/logout.php" title="Logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a></div>
 </aside>

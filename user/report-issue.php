@@ -134,6 +134,7 @@ textarea.control{min-height:95px;resize:vertical;line-height:1.7}.hint{color:#96
       <a href="home.php">About us</a>
       <a href="report-issue.php" class="active" aria-current="page">Report issue</a>
       <a href="issues.php">View issue</a>
+      <a href="submit-feedback.php">Submit Feedback</a>
       <a href="edit-profile.php">Edit Profile</a>
       <span class="welcome">Welcome, <?php echo e($_SESSION['username']); ?></span>
       <a class="logout" href="../auth/logout.php">Logout</a>
