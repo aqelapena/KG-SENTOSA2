@@ -1379,6 +1379,24 @@ function filterReports() {
 }
 
 function clearDates() {
+    const from = document.getElementById('fromDate').value;
+    const to = document.getElementById('toDate').value;
+
+    if (!from && !to) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'No Dates Selected',
+                text: 'There are no selected dates to clear.',
+                icon: 'warning',
+                confirmButtonColor: '#896333',
+                confirmButtonText: 'OK'
+            });
+        } else {
+            window.alert('No dates selected.');
+        }
+        return;
+    }
+
     if (typeof Swal === 'undefined') {
         if (window.confirm('Clear the selected dates and display all reported issues?')) {
             window.location.href = 'issues.php?dates_cleared=1';
