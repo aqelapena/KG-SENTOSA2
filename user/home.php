@@ -44,6 +44,7 @@ require __DIR__ . '/../includes/user_auth.php';
                 <li class="nav-item active"><a href="home.php" class="nav-link">About us</a></li>
                 <li class="nav-item"><a href="report-issue.php" class="nav-link">Report issue</a></li>
                 <li class="nav-item"><a href="issues.php" class="nav-link">View issue</a></li>
+                <li class="nav-item"><a href="submit-feedback.php" class="nav-link">Submit Feedback</a></li>
                 <li class="nav-item"><a href="edit-profile.php" class="nav-link">Edit Profile</a></li>
                 <li class="nav-item">
                     <span class="nav-link text-white">Welcome, <?php echo htmlspecialchars($_SESSION['username'], ENT_QUOTES, 'UTF-8'); ?></span>
