@@ -814,6 +814,7 @@ tbody tr:last-child td {
 .sidebar-brand .logo-icon {background:#B99058;color:#282C2D;}
 </style>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 
 <body>
@@ -880,7 +881,7 @@ tbody tr:last-child td {
                 <input type="date" id="toDate" name="to" value="<?= e($to) ?>">
             </label>
             <button type="submit" class="date-apply"><i class="fa-solid fa-filter"></i> Filter Reports</button>
-            <a href="issues.php" class="date-reset">Clear Dates</a>
+            <button type="button" class="date-reset" onclick="clearDates()"><i class="fa-solid fa-rotate-left"></i> Clear Dates</button>
             <button type="button" class="date-export" onclick="downloadCsv()"><i class="fa-solid fa-download"></i> Generate CSV Report</button>
         </div>
         <p class="date-results">Showing <strong><?= $totalReports ?></strong> complaint(s)<?= ($from !== '' || $to !== '') ? ' in the selected date range' : ' across all dates' ?>.</p>
@@ -1376,6 +1377,48 @@ function filterReports() {
                 ? 'block'
                 : 'none';
 }
+
+function clearDates() {
+    if (typeof Swal === 'undefined') {
+        if (window.confirm('Clear the selected dates and display all reported issues?')) {
+            window.location.href = 'issues.php?dates_cleared=1';
+        }
+        return;
+    }
+    Swal.fire({
+        title: 'Clear Date Filters?',
+        text: 'Are you sure you want to clear the selected dates? All reported issues will be displayed.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#896333',
+        cancelButtonColor: '#756F66',
+        confirmButtonText: 'Yes, clear dates',
+        cancelButtonText: 'Cancel',
+        background: '#FFFFFF',
+        color: '#282C2D'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = 'issues.php?dates_cleared=1';
+        }
+    });
+}
+
+if (new URLSearchParams(window.location.search).get('dates_cleared') === '1') {
+    window.history.replaceState(null, '', 'issues.php');
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Dates Cleared!',
+            text: 'Date filters have been reset.',
+            icon: 'success',
+            confirmButtonColor: '#896333',
+            timer: 1500,
+            showConfirmButton: false
+        });
+    } else {
+        window.alert('Date filters have been reset.');
+    }
+}
+
 </script>
 
 </body>
